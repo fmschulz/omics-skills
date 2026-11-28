@@ -1,25 +1,24 @@
 """Greyscale-first plotting defaults for matplotlib / seaborn.
 
-This module is the single source of the palette, the rcParams and the dpi values
-for every matplotlib figure of the pack: ``SCREEN_DPI`` (150) for on-screen
-figures and ``EXPORT_DPI`` (300) for saved files. Notebook templates and docs
-import it instead of copying values.
+This module is the single source of the curated palettes, IBM Plex Sans
+typography, tight-whitespace rcParams, and dpi values for every matplotlib
+figure of the pack: ``SCREEN_DPI`` (150) for on-screen figures and
+``EXPORT_DPI`` (300) for saved files. Notebook templates and docs import it
+instead of copying values.
 
 Goal:
-- Publication-quality plots with readable labels, minimal whitespace, and sensible defaults.
-- Series default to neutral greys with distinct line styles; one colorblind-safe
-  accent (``VizConfig.accent``) marks the finding.
-- Works in Jupyter notebooks. Matplotlib-first; uses seaborn if available.
-
-References:
-- Seaborn aesthetics + palettes: https://seaborn.pydata.org/
-- Okabe-Ito colorblind-safe colors: https://jfly.uni-koeln.de/color/
+- Editorial, non-stock publication figures with IBM Plex Sans, crisp readable
+  text (no micro-fonts), minimal wasted whitespace, and no in-plot titles
+  (titles belong in the figure legend).
+- Series default to neutral greys with distinct line styles; one curated
+  accent (``VizConfig.accent``) marks the finding, and ``PALETTES`` provides
+  curated non-stock palettes when color encodes categories.
 """
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Optional, Sequence
 
 import matplotlib as mpl
 from cycler import cycler
@@ -30,6 +29,8 @@ from matplotlib.figure import Figure
 SCREEN_DPI = 150  # figure.dpi: figures shown in a notebook or window
 EXPORT_DPI = 300  # savefig.dpi: figures written to PNG, PDF or SVG
 
+FONT_STACK = ["IBM Plex Sans", "Liberation Sans", "DejaVu Sans", "Arial", "sans-serif"]
+
 
 @dataclass(frozen=True)
 class VizConfig:
@@ -37,7 +38,7 @@ class VizConfig:
     background: str = "light"     # light | dark
     font_scale: float = 1.0
     dpi: int = SCREEN_DPI
-    accent: str = "#D55E00"  # the one highlighted finding
+    accent: str = "#D34B24"  # the one highlighted finding
 
 
 TUFTE_COLORS = {
@@ -45,15 +46,37 @@ TUFTE_COLORS = {
     "dark_bg": "#151515",
     "light_text": "#111111",
     "dark_text": "#dddddd",
-    "light_secondary": "#666666",
-    "dark_secondary": "#999999",
+    "light_secondary": "#555555",
+    "dark_secondary": "#a0a0a0",
     "light_axis": "#cccccc",
     "dark_axis": "#444444",
     "series_default": "#666666",
     "series_default_dark": "#999999",
-    # Okabe-Ito vermillion / orange: colorblind-safe accent for the finding.
-    "highlight": "#D55E00",
-    "highlight_dark": "#E69F00",
+    # Curated non-stock editorial highlight (burnt rust on light, amber gold on dark).
+    "highlight": "#D34B24",
+    "highlight_dark": "#FFAF00",
+}
+
+# Curated editorial palettes (avoid matplotlib tab10 / seaborn / stock LLM defaults).
+# Light sand/parchment/stone entries (#E7D8C3, #F5EBDD, #DEDED2) are best for
+# fills, bands, or container backgrounds rather than thin strokes on white.
+PALETTES: dict[str, list[str]] = {
+    "amber_teal": ["#D34B24", "#3C7F72", "#FFAF00", "#979202", "#CE7E00"],
+    "berry_slate": ["#A54F6F", "#3D475F", "#3C8D65", "#BCA24F"],
+    "teal_terracotta": ["#2F6F73", "#C46B3E", "#D4A437", "#3B2F2A", "#E7D8C3"],
+    "slate_sage": ["#2F4F4F", "#C96B45", "#D8B24A", "#7F8B7A", "#F5EBDD"],
+    "crimson_navy": ["#A92717", "#2C395C", "#B9A727", "#A2A0B3", "#DEDED2"],
+    "vivid_dark": ["#FF77FF", "#00BFFF", "#FF6F00", "#FFD700"],
+    "okabe_ito": [
+        "#E69F00",
+        "#56B4E9",
+        "#009E73",
+        "#0072B2",
+        "#D55E00",
+        "#CC79A7",
+        "#F0E442",
+        "#000000",
+    ],
 }
 
 # Neutral series cycle: grey steps plus line styles, so series stay
@@ -84,7 +107,7 @@ def set_beautiful_style(
     font_scale: float = 1.0,
     dpi: int = SCREEN_DPI,
 ) -> VizConfig:
-    """Set global plotting defaults.
+    """Set global plotting defaults with IBM Plex Sans and tight layout.
 
     Parameters
     ----------
@@ -100,12 +123,12 @@ def set_beautiful_style(
     """
     _maybe_set_retina()
 
-    # Base size ladder (points)
+    # Generous base size ladder (points) to prevent small/micro text.
     base = {
-        "paper":   {"title": 11, "label": 9,  "tick": 8,  "legend": 8},
-        "notebook":{"title": 13, "label": 11, "tick": 10, "legend": 10},
-        "slides":  {"title": 18, "label": 14, "tick": 12, "legend": 12},
-    }.get(medium, {"title": 13, "label": 11, "tick": 10, "legend": 10})
+        "paper":    {"title": 11, "label": 10, "tick": 9,  "legend": 9},
+        "notebook": {"title": 14, "label": 12, "tick": 11, "legend": 11},
+        "slides":   {"title": 19, "label": 15, "tick": 13, "legend": 13},
+    }.get(medium, {"title": 14, "label": 12, "tick": 11, "legend": 11})
 
     title = base["title"] * font_scale
     label = base["label"] * font_scale
@@ -114,7 +137,7 @@ def set_beautiful_style(
 
     is_dark = background.lower() == "dark"
 
-    # Tufte-inspired neutral ink colors (avoid pure black/white).
+    # Neutral ink colors (avoid pure harsh black/white contrast).
     fg = TUFTE_COLORS["dark_text"] if is_dark else TUFTE_COLORS["light_text"]
     grid = TUFTE_COLORS["dark_axis"] if is_dark else TUFTE_COLORS["light_axis"]
     face = TUFTE_COLORS["dark_bg"] if is_dark else TUFTE_COLORS["light_bg"]
@@ -123,16 +146,22 @@ def set_beautiful_style(
     accent = TUFTE_COLORS["highlight_dark"] if is_dark else TUFTE_COLORS["highlight"]
 
     rc = {
-        # Figure / save
+        # Figure / save / tight whitespace
         "figure.dpi": dpi,
         "savefig.dpi": EXPORT_DPI,
         "savefig.bbox": "tight",
         "savefig.pad_inches": 0.02,
         "figure.facecolor": face,
         "axes.facecolor": face,
-        # Typography
+        "axes.xmargin": 0.02,
+        "axes.ymargin": 0.04,
+        "figure.constrained_layout.w_pad": 0.03,
+        "figure.constrained_layout.h_pad": 0.03,
+        "figure.constrained_layout.wspace": 0.03,
+        "figure.constrained_layout.hspace": 0.03,
+        # Typography: IBM Plex Sans first
         "font.family": "sans-serif",
-        "font.sans-serif": ["Arial", "Helvetica", "DejaVu Sans", "Liberation Sans"],
+        "font.sans-serif": list(FONT_STACK),
         "text.color": fg,
         "axes.labelcolor": secondary,
         "axes.titlecolor": fg,
@@ -143,13 +172,13 @@ def set_beautiful_style(
         "ytick.color": fg,
         "xtick.labelsize": tick,
         "ytick.labelsize": tick,
-        # Lines / markers: neutral greys first; color only via the accent.
+        # Lines / markers: neutral greys first; color only via accent or PALETTES.
         "axes.prop_cycle": cycler(color=greys) + cycler(linestyle=LINE_STYLES),
-        "lines.linewidth": 1.5,
-        "lines.markersize": 3,
+        "lines.linewidth": 1.6,
+        "lines.markersize": 4,
         # Axes / spines
         "axes.edgecolor": grid,
-        "axes.linewidth": 0.5,
+        "axes.linewidth": 0.6,
         "axes.spines.top": False,
         "axes.spines.right": False,
         "axes.grid": False,
@@ -161,8 +190,8 @@ def set_beautiful_style(
         "ytick.direction": "in",
         "xtick.major.size": 4,
         "ytick.major.size": 4,
-        "xtick.major.width": 0.5,
-        "ytick.major.width": 0.5,
+        "xtick.major.width": 0.6,
+        "ytick.major.width": 0.6,
         # Legend
         "legend.frameon": False,
         "legend.fontsize": legend,
@@ -209,7 +238,7 @@ def apply_range_frame(ax: Axes, x_data: Sequence[float], y_data: Sequence[float]
         ax.spines["bottom"].set_bounds(min(x_values), max(x_values))
     if y_values:
         ax.spines["left"].set_bounds(min(y_values), max(y_values))
-    ax.tick_params(direction="in", length=3, width=0.5)
+    ax.tick_params(direction="in", length=3, width=0.6)
     return ax
 
 
@@ -219,8 +248,8 @@ def direct_label(
     y_data: Sequence[float],
     label: str,
     *,
-    color: Optional[str] = None,
-    offset: tuple[float, float] = (8, 0),
+    color: str | None = None,
+    offset: tuple[float, float] = (6, 0),
 ) -> Axes:
     """Label a series at its final point instead of using a legend."""
     x_values = list(x_data)
@@ -246,8 +275,8 @@ def annotate_point(
     y: float,
     text: str,
     *,
-    color: Optional[str] = None,
-    offset: tuple[float, float] = (0, 24),
+    color: str | None = None,
+    offset: tuple[float, float] = (0, 20),
 ) -> Axes:
     """Annotate one notable point with a restrained leader line."""
     color = color or str(mpl.rcParams["text.color"])
@@ -260,7 +289,7 @@ def annotate_point(
         fontsize=mpl.rcParams.get("xtick.labelsize", 9),
         fontstyle="italic",
         ha="center",
-        arrowprops={"arrowstyle": "-", "color": mpl.rcParams["axes.edgecolor"], "lw": 0.5},
+        arrowprops={"arrowstyle": "-", "color": mpl.rcParams["axes.edgecolor"], "lw": 0.6},
     )
     return ax
 
@@ -269,7 +298,7 @@ def sparkline(
     ax: Axes,
     values: Sequence[float],
     *,
-    color: Optional[str] = None,
+    color: str | None = None,
     accent: str = TUFTE_COLORS["highlight"],
     mark_min_max: bool = True,
     mark_endpoint: bool = True,
@@ -277,22 +306,22 @@ def sparkline(
     """Draw a compact trend with no axes or grid.
 
     The minimum and maximum are marked in the secondary grey; the last point
-    takes the one accent colour (pass ``cfg.accent`` for a dark background).
+    takes the one accent color (pass ``cfg.accent`` for a dark background).
     """
     color = color or str(mpl.rcParams["text.color"])
     data = list(values)
     if not data:
         return ax
     x = list(range(len(data)))
-    ax.plot(x, data, color=color, linewidth=1)
+    ax.plot(x, data, color=color, linewidth=1.2)
     if mark_min_max:
         mark_color = str(mpl.rcParams["axes.labelcolor"])
         min_i = min(range(len(data)), key=data.__getitem__)
         max_i = max(range(len(data)), key=data.__getitem__)
-        ax.plot(min_i, data[min_i], "o", color=mark_color, markersize=2)
-        ax.plot(max_i, data[max_i], "o", color=mark_color, markersize=2)
+        ax.plot(min_i, data[min_i], "o", color=mark_color, markersize=2.5)
+        ax.plot(max_i, data[max_i], "o", color=mark_color, markersize=2.5)
     if mark_endpoint:
-        ax.plot(x[-1], data[-1], "o", color=accent, markersize=2)
+        ax.plot(x[-1], data[-1], "o", color=accent, markersize=2.5)
     ax.set_xlim(0, len(data) - 1)
     ax.set_xticks([])
     ax.set_yticks([])
@@ -302,7 +331,7 @@ def sparkline(
     return ax
 
 
-def minimize_whitespace(ax: Axes, *, x: float = 0.02, y: float = 0.05) -> Axes:
+def minimize_whitespace(ax: Axes, *, x: float = 0.02, y: float = 0.04) -> Axes:
     """Reduce default margins while keeping slight breathing room."""
     ax.margins(x=x, y=y)
     return ax
@@ -311,13 +340,17 @@ def minimize_whitespace(ax: Axes, *, x: float = 0.02, y: float = 0.05) -> Axes:
 def finalize_axes(
     ax: Axes,
     *,
-    title: Optional[str] = None,
-    subtitle: Optional[str] = None,
-    xlabel: Optional[str] = None,
-    ylabel: Optional[str] = None,
+    title: str | None = None,
+    subtitle: str | None = None,
+    xlabel: str | None = None,
+    ylabel: str | None = None,
     tight: bool = True,
 ) -> Axes:
-    """Apply final presentation tweaks."""
+    """Apply final presentation tweaks.
+
+    Omit ``title`` and ``subtitle`` in figures: titles belong in the figure
+    legend/caption rather than inside the plot.
+    """
     despine(ax)
     minimize_whitespace(ax)
 
@@ -327,7 +360,7 @@ def finalize_axes(
         ax.set_ylabel(ylabel)
 
     if title:
-        ax.set_title(title, loc="left", pad=10, weight="semibold")
+        ax.set_title(title, loc="left", pad=8, weight="semibold")
     if subtitle:
         ax.text(0, 1.02, subtitle, transform=ax.transAxes, ha="left", va="bottom")
 
@@ -339,7 +372,7 @@ def finalize_axes(
         # A figure with its own layout engine (constrained_layout=True) keeps it.
         if isinstance(fig, Figure) and fig.get_layout_engine() is None:
             try:
-                fig.tight_layout()
+                fig.tight_layout(pad=0.4)
             except Exception:
                 pass
 

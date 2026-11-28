@@ -211,3 +211,44 @@ def test_skill_files_use_no_home_directory_skill_paths() -> None:
 
 def test_unused_eval_file_is_gone() -> None:
     assert not (SKILL / "eval.yaml").exists()
+
+
+def test_ibm_plex_sans_readable_floors_and_curated_palettes() -> None:
+    result = run_python(
+        """
+import matplotlib as mpl
+cfg = style.set_beautiful_style(medium="paper")
+print(json.dumps({
+    "sans": mpl.rcParams["font.sans-serif"],
+    "label": mpl.rcParams["axes.labelsize"],
+    "tick": mpl.rcParams["xtick.labelsize"],
+    "legend": mpl.rcParams["legend.fontsize"],
+    "accent": cfg.accent,
+    "palettes": sorted(style.PALETTES),
+    "amber_teal": style.PALETTES["amber_teal"],
+    "berry_slate": style.PALETTES["berry_slate"],
+    "teal_terracotta": style.PALETTES["teal_terracotta"],
+    "slate_sage": style.PALETTES["slate_sage"],
+    "crimson_navy": style.PALETTES["crimson_navy"],
+    "vivid_dark": style.PALETTES["vivid_dark"],
+}))
+""",
+        "matplotlib",
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    outcome = json.loads(result.stdout)
+    assert outcome["sans"][0] == "IBM Plex Sans"
+    assert outcome["label"] >= 10
+    assert outcome["tick"] >= 9
+    assert outcome["legend"] >= 9
+    assert outcome["accent"] == "#D34B24"
+    for name in (
+        "amber_teal",
+        "berry_slate",
+        "teal_terracotta",
+        "slate_sage",
+        "crimson_navy",
+        "vivid_dark",
+    ):
+        assert name in outcome["palettes"]
+        assert all(c.startswith("#") and len(c) == 7 for c in outcome[name])

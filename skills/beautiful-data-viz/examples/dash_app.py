@@ -18,16 +18,16 @@ from dash import Dash, Input, Output, callback, dcc, html
 # grey and differ by marker symbol. Color only the trace that carries the finding:
 # marker_color=ACCENT for markers, line_color=ACCENT for lines.
 DASH_COLORWAY = ["#333333", "#7a7a7a", "#a8a8a8", "#555555"]
-ACCENT = "#D55E00"
+ACCENT = "#D34B24"
 
-FONT_FAMILY = "Inter, system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif"
+FONT_FAMILY = "IBM Plex Sans, Liberation Sans, DejaVu Sans, sans-serif"
 TEMPLATE = go.layout.Template(
     layout=go.Layout(
         font={"family": FONT_FAMILY, "size": 13},
         colorway=DASH_COLORWAY,
         paper_bgcolor="white",
         plot_bgcolor="white",
-        margin={"l": 48, "r": 20, "t": 56, "b": 44},
+        margin={"l": 44, "r": 14, "t": 24, "b": 40},
         hovermode="x unified",
         legend={
             "orientation": "h",

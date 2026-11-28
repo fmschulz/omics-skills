@@ -18,22 +18,22 @@ Colour rules come from [../SKILL.md](../SKILL.md) and [palettes.md](palettes.md)
 
 ## Figure template
 
-Register one template before building any chart, so no figure is styled by hand. Series stay grey; set `marker_color=ACCENT` (or `line_color=ACCENT`) only on the trace that carries the finding. `ACCENT` is the Okabe-Ito vermillion on light backgrounds (orange `#E69F00` on dark).
+Register one template before building any chart, so no figure is styled by hand. Series stay grey; set `marker_color=ACCENT` (or `line_color=ACCENT`) only on the trace that carries the finding. `ACCENT` is burnt rust `#D34B24` on light backgrounds (amber gold `#FFAF00` on dark). Omit in-plot titles; use surrounding headings or captions and compact margins.
 
 ```python
 import plotly.graph_objects as go
 import plotly.io as pio
 
 DASH_COLORWAY = ["#333333", "#7a7a7a", "#a8a8a8", "#555555"]
-ACCENT = "#D55E00"
+ACCENT = "#D34B24"
 
 pio.templates["dash_ui"] = go.layout.Template(
     layout=go.Layout(
-        font=dict(family="Inter, system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif", size=13),
+        font=dict(family="IBM Plex Sans, Liberation Sans, DejaVu Sans, sans-serif", size=13),
         colorway=DASH_COLORWAY,
         paper_bgcolor="white",
         plot_bgcolor="white",
-        margin=dict(l=48, r=20, t=56, b=44),
+        margin=dict(l=44, r=14, t=24, b=40),
         hovermode="x unified",
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0, title_text=""),
         xaxis=dict(showgrid=False, zeroline=False, ticks="outside", ticklen=4),
