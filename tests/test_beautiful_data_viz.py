@@ -252,3 +252,21 @@ print(json.dumps({
     ):
         assert name in outcome["palettes"]
         assert all(c.startswith("#") and len(c) == 7 for c in outcome[name])
+
+
+def test_bundled_ibm_plex_sans_fonts_register_with_matplotlib() -> None:
+    fonts_dir = SKILL / "assets" / "fonts"
+    assert (fonts_dir / "IBMPlexSans-Regular.ttf").is_file()
+    assert (fonts_dir / "IBMPlexSans-Bold.ttf").is_file()
+    result = run_python(
+        """
+from matplotlib import font_manager
+style.set_beautiful_style(medium="paper")
+resolved = font_manager.findfont("IBM Plex Sans")
+print(json.dumps({"resolved": resolved}))
+""",
+        "matplotlib",
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    resolved = json.loads(result.stdout)["resolved"]
+    assert "IBMPlexSans" in resolved, resolved

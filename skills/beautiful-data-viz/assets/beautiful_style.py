@@ -19,9 +19,11 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from pathlib import Path
 
 import matplotlib as mpl
 from cycler import cycler
+from matplotlib import font_manager
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
@@ -30,6 +32,22 @@ SCREEN_DPI = 150  # figure.dpi: figures shown in a notebook or window
 EXPORT_DPI = 300  # savefig.dpi: figures written to PNG, PDF or SVG
 
 FONT_STACK = ["IBM Plex Sans", "Liberation Sans", "DejaVu Sans", "Arial", "sans-serif"]
+_BUNDLED_FONTS_REGISTERED = False
+
+
+def _register_bundled_fonts() -> None:
+    """Register bundled IBM Plex Sans TrueType files with matplotlib once per process."""
+    global _BUNDLED_FONTS_REGISTERED
+    if _BUNDLED_FONTS_REGISTERED:
+        return
+    fonts_dir = Path(__file__).resolve().parent / "fonts"
+    if fonts_dir.is_dir():
+        for font_path in sorted(fonts_dir.glob("*.ttf")):
+            try:
+                font_manager.fontManager.addfont(str(font_path))
+            except Exception:
+                pass
+    _BUNDLED_FONTS_REGISTERED = True
 
 
 @dataclass(frozen=True)
@@ -121,6 +139,7 @@ def set_beautiful_style(
         Figure DPI for on-screen rendering (``SCREEN_DPI``). Saved files always use
         ``EXPORT_DPI``.
     """
+    _register_bundled_fonts()
     _maybe_set_retina()
 
     # Generous base size ladder (points) to prevent small/micro text.
