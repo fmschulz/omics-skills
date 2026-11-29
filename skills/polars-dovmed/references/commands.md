@@ -63,7 +63,14 @@ uv run --script "$SKILL_DIR/scripts/query_literature.py" \
 uv run --script "$SKILL_DIR/scripts/smoke_test.py" --run-dir tasks/polars-dovmed-runs/smoke-test
 ```
 
-Run either check before declaring an outage.
+Run either check before declaring an outage. When an outage is confirmed, run the bundled fallback against Europe PMC or NCBI PMC using the same `query.json` (never pass personal email addresses unless the user explicitly supplied one):
+
+```bash
+uv run --script "$SKILL_DIR/scripts/fallback_search.py" \
+  --queries-file "$RUN/query.json" --source europepmc --year-from 2021 \
+  --max-results 25 --save-response "$RUN/fallback_europepmc.json" \
+  > "$RUN/summary_fallback.json"
+```
 
 ## Troubleshooting
 

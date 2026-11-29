@@ -1,5 +1,6 @@
 {
   "schema_version": "1.0",
+  "branches": ["phage", "giant_virus"],
   "resources": {
     "genomad": {"version": "1.8.0", "sha256": "fixture-tool-pin-genomad"},
     "checkv": {"version": "1.0.1", "sha256": "fixture-tool-pin-checkv"},

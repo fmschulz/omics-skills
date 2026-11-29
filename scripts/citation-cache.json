@@ -5,7 +5,7 @@
         "Shen",
         "Ren"
       ],
-      "checked_at": "2026-11-12T01:14:58Z",
+      "checked_at": "2026-11-29T00:22:46Z",
       "registered": true,
       "source": "doi.org handle + Crossref title",
       "title": "TaxonKit: A practical and efficient NCBI taxonomy toolkit",
@@ -13,11 +13,37 @@
     },
     "10.1038/nature12373": {
       "authors": [],
-      "checked_at": "2026-11-12T01:14:59Z",
+      "checked_at": "2026-11-29T00:22:46Z",
       "registered": true,
       "source": "doi.org handle",
       "title": null,
       "year": null
+    },
+    "10.1038/s41467-018-04964-5": {
+      "authors": [
+        "Steinegger",
+        "S\u00f6ding"
+      ],
+      "checked_at": "2026-11-29T00:22:46Z",
+      "registered": true,
+      "source": "doi.org handle + Crossref title",
+      "title": "Clustering huge protein sequence sets in linear time",
+      "year": 2018
+    },
+    "10.1038/s41467-023-44290-z": {
+      "authors": [
+        "Wang",
+        "You",
+        "Han",
+        "Liu",
+        "Sun",
+        "Zhu"
+      ],
+      "checked_at": "2026-11-29T00:22:46Z",
+      "registered": true,
+      "source": "doi.org handle + Crossref title",
+      "title": "Effective binning of metagenomic contigs using contrastive multi-view representation learning",
+      "year": 2024
     },
     "10.1038/s41467-026-69760-y": {
       "authors": [
@@ -29,7 +55,7 @@
         "Chikhi",
         "Quince"
       ],
-      "checked_at": "2026-11-12T01:14:59Z",
+      "checked_at": "2026-11-29T00:22:47Z",
       "registered": true,
       "source": "doi.org handle + Crossref title",
       "title": "High-quality metagenome assembly from nanopore reads with nanoMDBG",
@@ -43,7 +69,7 @@
         "Ma",
         "Lee"
       ],
-      "checked_at": "2026-11-12T01:14:59Z",
+      "checked_at": "2026-11-29T00:22:47Z",
       "registered": true,
       "source": "doi.org handle + Crossref title",
       "title": "Comprehensive benchmarking of metagenomic binning tools reveals key factors for improved genome recovery",
@@ -58,11 +84,30 @@
         "Roux",
         "Kyrpides"
       ],
-      "checked_at": "2026-11-12T01:15:00Z",
+      "checked_at": "2026-11-29T00:22:48Z",
       "registered": true,
       "source": "doi.org handle + Crossref title",
       "title": "CheckV assesses the quality and completeness of metagenome-assembled viral genomes",
       "year": 2020
+    },
+    "10.1038/s41587-023-01917-2": {
+      "authors": [
+        "Hamamsy",
+        "Morton",
+        "Blackwell",
+        "Berenberg",
+        "Carriero",
+        "Gligorijevic",
+        "Strauss",
+        "Leman",
+        "Cho",
+        "Bonneau"
+      ],
+      "checked_at": "2026-11-29T00:22:48Z",
+      "registered": true,
+      "source": "doi.org handle + Crossref title",
+      "title": "Protein remote homology detection and structural alignment using deep learning",
+      "year": 2023
     },
     "10.1038/s41587-023-01953-y": {
       "authors": [
@@ -76,7 +121,7 @@
         "Nayfach",
         "Kyrpides"
       ],
-      "checked_at": "2026-11-12T01:15:00Z",
+      "checked_at": "2026-11-29T00:22:49Z",
       "registered": true,
       "source": "doi.org handle + Crossref title",
       "title": "Identification of mobile genetic elements with geNomad",
@@ -91,11 +136,47 @@
         "Chikhi",
         "Quince"
       ],
-      "checked_at": "2026-11-12T01:15:00Z",
+      "checked_at": "2026-11-29T00:22:49Z",
       "registered": true,
       "source": "doi.org handle + Crossref title",
       "title": "High-quality metagenome assembly from long accurate reads with metaMDBG",
       "year": 2024
+    },
+    "10.1038/s41587-024-02412-y": {
+      "authors": [
+        "Shaw",
+        "Yu"
+      ],
+      "checked_at": "2026-11-29T00:22:50Z",
+      "registered": true,
+      "source": "doi.org handle + Crossref title",
+      "title": "Rapid species-level metagenome profiling and containment estimation with sylph",
+      "year": 2024
+    },
+    "10.1038/s41587-026-03053-z": {
+      "authors": [
+        "Shaw",
+        "Marin",
+        "Li"
+      ],
+      "checked_at": "2026-11-29T00:22:50Z",
+      "registered": true,
+      "source": "doi.org handle + Crossref title",
+      "title": "High-resolution metagenome assembly for modern long reads with myloasm",
+      "year": 2026
+    },
+    "10.1038/s41587-026-03095-3": {
+      "authors": [
+        "Gudy\u015b",
+        "Zielezinski",
+        "Notredame",
+        "Deorowicz"
+      ],
+      "checked_at": "2026-11-29T00:22:51Z",
+      "registered": true,
+      "source": "doi.org handle + Crossref title",
+      "title": "Fast and accurate multiple-protein-sequence alignment at scale with FAMSA2",
+      "year": 2026
     },
     "10.1038/s41592-021-01101-x": {
       "authors": [
@@ -103,7 +184,7 @@
         "Reuter",
         "Drost"
       ],
-      "checked_at": "2026-11-12T01:15:01Z",
+      "checked_at": "2026-11-29T00:22:51Z",
       "registered": true,
       "source": "doi.org handle + Crossref title",
       "title": "Sensitive protein alignments at tree-of-life scale using DIAMOND",
@@ -122,7 +203,7 @@
         "Schmidt",
         "Steinegger"
       ],
-      "checked_at": "2026-11-12T01:15:01Z",
+      "checked_at": "2026-11-29T00:22:51Z",
       "registered": true,
       "source": "doi.org handle + Crossref title",
       "title": "GPU-accelerated homology search with MMseqs2",
@@ -133,7 +214,7 @@
         "Bushnell",
         "Villada"
       ],
-      "checked_at": "2026-11-12T01:15:02Z",
+      "checked_at": "2026-11-29T00:22:52Z",
       "registered": true,
       "source": "doi.org handle + Crossref title",
       "title": "Deployable high-fidelity metagenome binning at scale with QuickBin",
@@ -145,7 +226,7 @@
         "Br\u016fna",
         "Schulz"
       ],
-      "checked_at": "2026-11-12T01:15:02Z",
+      "checked_at": "2026-11-29T00:22:52Z",
       "registered": true,
       "source": "doi.org handle + Crossref title",
       "title": "Conservative taxonomy and quality assessment of giant virus genomes with GVClass",
@@ -159,11 +240,137 @@
         "Lieser",
         "S\u00f6ding"
       ],
-      "checked_at": "2026-11-12T01:15:03Z",
+      "checked_at": "2026-11-29T00:22:53Z",
       "registered": true,
       "source": "doi.org handle + Crossref title",
       "title": "Evaluation of metagenome binning: advances and challenges",
       "year": 2025
+    },
+    "10.1093/bib/bbag445": {
+      "authors": [
+        "Yu",
+        "Meng",
+        "Nguyen",
+        "Mamitsuka",
+        "Kanehisa",
+        "Ogata"
+      ],
+      "checked_at": "2026-11-29T00:22:53Z",
+      "registered": true,
+      "source": "doi.org handle + Crossref title",
+      "title": "DeepKOALA: a scalable deep learning framework for KEGG Orthology assignment",
+      "year": 2026
+    },
+    "10.1093/bioadv/vbac085": {
+      "authors": [
+        "Bonenfant",
+        "No\u00e9",
+        "Touzet"
+      ],
+      "checked_at": "2026-11-29T00:22:53Z",
+      "registered": true,
+      "source": "doi.org handle + Crossref title",
+      "title": "Porechop_ABI: discovering unknown adapters in Oxford Nanopore Technology sequencing reads for downstream trimming",
+      "year": 2022
+    },
+    "10.1093/bioadv/vbaf280": {
+      "authors": [
+        "Speth",
+        "Pullen",
+        "Aroney",
+        "Coltman",
+        "Osvatic",
+        "Woodcroft",
+        "Rattei",
+        "Wagner"
+      ],
+      "checked_at": "2026-11-29T00:22:54Z",
+      "registered": true,
+      "source": "doi.org handle + Crossref title",
+      "title": "GlobDB: a comprehensive species-dereplicated microbial genome resource",
+      "year": 2024
+    },
+    "10.1093/bioadv/vbag141": {
+      "authors": [
+        "Blum",
+        "Hobbs",
+        "Florentino",
+        "Bateman"
+      ],
+      "checked_at": "2026-11-29T00:22:54Z",
+      "registered": true,
+      "source": "doi.org handle + Crossref title",
+      "title": "InterProScan 6: a modern large-scale protein function annotation pipeline",
+      "year": 2026
+    },
+    "10.1093/bioinformatics/btab672": {
+      "authors": [
+        "Karlicki",
+        "Antonowicz",
+        "Karnkowska"
+      ],
+      "checked_at": "2026-11-29T00:22:54Z",
+      "registered": true,
+      "source": "doi.org handle + Crossref title",
+      "title": "Tiara: deep learning-based classification system for eukaryotic sequences",
+      "year": 2021
+    },
+    "10.1093/bioinformatics/btad209": {
+      "authors": [
+        "Pan",
+        "Zhao",
+        "Coelho"
+      ],
+      "checked_at": "2026-11-29T00:22:55Z",
+      "registered": true,
+      "source": "doi.org handle + Crossref title",
+      "title": "SemiBin2: self-supervised contrastive learning leads to better MAGs for short- and long-read sequencing",
+      "year": 2023
+    },
+    "10.1093/bioinformatics/btad214": {
+      "authors": [
+        "Larralde",
+        "Zeller"
+      ],
+      "checked_at": "2026-11-29T00:22:55Z",
+      "registered": true,
+      "source": "doi.org handle + Crossref title",
+      "title": "PyHMMER: a Python library binding to HMMER for efficient sequence analysis",
+      "year": 2023
+    },
+    "10.1093/bioinformatics/btad595": {
+      "authors": [
+        "Huang",
+        "Li"
+      ],
+      "checked_at": "2026-11-29T00:22:55Z",
+      "registered": true,
+      "source": "doi.org handle + Crossref title",
+      "title": "compleasm: a faster and more accurate reimplementation of BUSCO",
+      "year": 2023
+    },
+    "10.1093/bioinformatics/btaf474": {
+      "authors": [
+        "Wick",
+        "Howden",
+        "Stinear"
+      ],
+      "checked_at": "2026-11-29T00:22:56Z",
+      "registered": true,
+      "source": "doi.org handle + Crossref title",
+      "title": "Autocycler: long-read consensus assembly for bacterial genomes",
+      "year": 2025
+    },
+    "10.1093/bioinformatics/btt509": {
+      "authors": [
+        "Nawrocki",
+        "Eddy"
+      ],
+      "checked_at": "2026-11-29T00:22:56Z",
+      "registered": true,
+      "source": "doi.org handle + Crossref title",
+      "title": "Infernal 1.1: 100-fold faster RNA homology searches",
+      "year": 2013
     },
     "10.1093/bioinformatics/btu031": {
       "authors": [
@@ -185,11 +392,27 @@
         "Lopez",
         "Hunter"
       ],
-      "checked_at": "2026-11-12T01:15:03Z",
+      "checked_at": "2026-11-29T00:22:56Z",
       "registered": true,
       "source": "doi.org handle + Crossref title",
       "title": "InterProScan 5: genome-scale protein function classification",
       "year": 2014
+    },
+    "10.1093/ismeco/ycae079": {
+      "authors": [
+        "Cook",
+        "Telatin",
+        "Bouras",
+        "Camargo",
+        "Larralde",
+        "Edwards",
+        "Adriaenssens"
+      ],
+      "checked_at": "2026-11-29T00:22:57Z",
+      "registered": true,
+      "source": "doi.org handle + Crossref title",
+      "title": "Driving through stop signs: predicting stop codon reassignment improves functional annotation of bacteriophages",
+      "year": 2024
     },
     "10.1093/molbev/msab293": {
       "authors": [
@@ -199,11 +422,36 @@
         "Bork",
         "Huerta-Cepas"
       ],
-      "checked_at": "2026-11-12T01:15:04Z",
+      "checked_at": "2026-11-29T00:22:57Z",
       "registered": true,
       "source": "doi.org handle + Crossref title",
       "title": "eggNOG-mapper v2: Functional Annotation, Orthology Assignments, and Domain Prediction at the Metagenomic Scale",
       "year": 2021
+    },
+    "10.1093/molbev/msag117": {
+      "authors": [
+        "Wong",
+        "Ly-Trong",
+        "Ren",
+        "Demotte",
+        "Ba\u00f1os",
+        "Roger",
+        "Susko",
+        "Bielow",
+        "De Maio",
+        "Goldman",
+        "Hahn",
+        "dos Reis",
+        "Vinh",
+        "Huttley",
+        "Lanfear",
+        "Minh"
+      ],
+      "checked_at": "2026-11-29T00:22:57Z",
+      "registered": true,
+      "source": "doi.org handle + Crossref title",
+      "title": "IQ-TREE 3: phylogenomic inference software using complex evolutionary models",
+      "year": 2026
     },
     "10.1093/nar/gkaf1249": {
       "authors": [
@@ -215,19 +463,222 @@
         "Bork",
         "Huerta-Cepas"
       ],
-      "checked_at": "2026-11-12T01:15:04Z",
+      "checked_at": "2026-11-29T00:22:58Z",
       "registered": true,
       "source": "doi.org handle + Crossref title",
       "title": "eggNOG v7: phylogeny-based orthology predictions and functional annotations",
       "year": 2025
     },
+    "10.1093/nar/gkaf1448": {
+      "authors": [
+        "Bouras",
+        "Grigson",
+        "Mirdita",
+        "Heinzinger",
+        "Papudeshi",
+        "Mallawaarachchi",
+        "Green",
+        "Kim",
+        "Mihalia",
+        "Psaltis",
+        "Wormald",
+        "Vreugde",
+        "Steinegger",
+        "Edwards"
+      ],
+      "checked_at": "2026-11-29T00:22:58Z",
+      "registered": true,
+      "source": "doi.org handle + Crossref title",
+      "title": "Protein structure-informed bacteriophage genome annotation with Phold",
+      "year": 2026
+    },
+    "10.1093/nargab/lqae044": {
+      "authors": [
+        "Hou",
+        "Tang",
+        "Cheng",
+        "Liu",
+        "Xia",
+        "Chen",
+        "Fuhrman",
+        "Sun"
+      ],
+      "checked_at": "2026-11-29T00:22:58Z",
+      "registered": true,
+      "source": "doi.org handle + Crossref title",
+      "title": "DeepMicroClass sorts metagenomic contigs into prokaryotes, eukaryotes and viruses",
+      "year": 2024
+    },
+    "10.1099/mgen.0.000685": {
+      "authors": [
+        "Schwengers",
+        "Jelonek",
+        "Dieckmann",
+        "Beyvers",
+        "Blom",
+        "Goesmann"
+      ],
+      "checked_at": "2026-11-29T00:22:59Z",
+      "registered": true,
+      "source": "doi.org handle + Crossref title",
+      "title": "Bakta: rapid and standardized annotation of bacterial genomes via alignment-free sequence identification",
+      "year": 2021
+    },
+    "10.1099/mgen.0.000823": {
+      "authors": [
+        "Pronk",
+        "Medema"
+      ],
+      "checked_at": "2026-11-29T00:22:59Z",
+      "registered": true,
+      "source": "doi.org handle + Crossref title",
+      "title": "Whokaryote: distinguishing eukaryotic and prokaryotic contigs in metagenomes based on gene structure",
+      "year": 2022
+    },
+    "10.1101/2024.07.21.604459": {
+      "authors": [
+        "Gabriel",
+        "Becker",
+        "Hoff",
+        "Stanke"
+      ],
+      "checked_at": "2026-11-29T00:23:00Z",
+      "registered": true,
+      "source": "doi.org handle + Crossref title",
+      "title": "Tiberius: End-to-End Deep Learning with an HMM for Gene Prediction",
+      "year": 2024
+    },
+    "10.1101/2025.06.14.659707": {
+      "authors": [
+        "Passaro",
+        "Corso",
+        "Wohlwend",
+        "Reveiz",
+        "Thaler",
+        "Somnath",
+        "Getz",
+        "Portnoi",
+        "Roy",
+        "Stark",
+        "Kwabi-Addo",
+        "Beaini",
+        "Jaakkola",
+        "Barzilay"
+      ],
+      "checked_at": "2026-11-29T00:23:00Z",
+      "registered": true,
+      "source": "doi.org handle + Crossref title",
+      "title": "Boltz-2: Towards Accurate and Efficient Binding Affinity Prediction",
+      "year": 2025
+    },
+    "10.1101/2025.07.30.667338": {
+      "authors": [
+        "Pan",
+        "Tolstoganov",
+        "Sahlin",
+        "Martin",
+        "Zhao",
+        "Coelho"
+      ],
+      "checked_at": "2026-11-29T00:23:00Z",
+      "registered": true,
+      "source": "doi.org handle + Crossref title",
+      "title": "AEMB: efficient abundance estimation for metagenomic binning",
+      "year": 2025
+    },
+    "10.1101/2025.11.06.686974": {
+      "authors": [
+        "Bolduc",
+        "Zablocki",
+        "Turner",
+        "Jang",
+        "Guo",
+        "Adriaenssens",
+        "Dutilh",
+        "Sullivan"
+      ],
+      "checked_at": "2026-11-29T00:23:00Z",
+      "registered": true,
+      "source": "doi.org handle + Crossref title",
+      "title": "Scalable and systematic hierarchical virus taxonomy with vConTACT3",
+      "year": 2025
+    },
+    "10.1101/gr.278090.123": {
+      "authors": [
+        "Gabriel",
+        "Br\u016fna",
+        "Hoff",
+        "Ebel",
+        "Lomsadze",
+        "Borodovsky",
+        "Stanke"
+      ],
+      "checked_at": "2026-11-29T00:23:01Z",
+      "registered": true,
+      "source": "doi.org handle + Crossref title",
+      "title": "BRAKER3: Fully automated genome annotation using RNA-seq and protein evidence with GeneMark-ETP, AUGUSTUS, and TSEBRA",
+      "year": 2024
+    },
     "10.1111/jeu.12691": {
       "authors": [],
-      "checked_at": "2026-11-12T01:15:04Z",
+      "checked_at": "2026-11-29T00:23:01Z",
       "registered": true,
       "source": "doi.org handle",
       "title": null,
       "year": null
+    },
+    "10.1186/1471-2105-12-124": {
+      "authors": [
+        "Lechner",
+        "Findei\u00df",
+        "Steiner",
+        "Marz",
+        "Stadler",
+        "Prohaska"
+      ],
+      "checked_at": "2026-11-29T00:23:01Z",
+      "registered": true,
+      "source": "doi.org handle + Crossref title",
+      "title": "Proteinortho: Detection of (Co-)orthologs in large-scale analysis",
+      "year": 2011
+    },
+    "10.1186/s13059-022-02831-7": {
+      "authors": [
+        "Sahlin"
+      ],
+      "checked_at": "2026-11-29T00:23:02Z",
+      "registered": true,
+      "source": "doi.org handle + Crossref title",
+      "title": "Strobealign: flexible seed size enables ultra-fast and accurate read alignment",
+      "year": 2022
+    },
+    "10.1186/s13059-026-04017-x": {
+      "authors": [
+        "Tolstoganov",
+        "Martin",
+        "Buchin",
+        "Sahlin"
+      ],
+      "checked_at": "2026-11-29T00:23:02Z",
+      "registered": true,
+      "source": "doi.org handle + Crossref title",
+      "title": "Multi-context seeds enable fast and high-accuracy read mapping",
+      "year": 2026
+    },
+    "10.1186/s13059-026-04201-z": {
+      "authors": [
+        "Liu",
+        "Zhou",
+        "Huang",
+        "Xin",
+        "Pan",
+        "Shen"
+      ],
+      "checked_at": "2026-11-29T00:23:03Z",
+      "registered": true,
+      "source": "doi.org handle + Crossref title",
+      "title": "Benchmarking protein sequence and structure search methods for remote homology detection",
+      "year": 2026
     },
     "10.1186/s13059-026-04262-0": {
       "authors": [
@@ -242,17 +693,43 @@
         "Pletz",
         "Brandt"
       ],
-      "checked_at": "2026-11-12T01:15:04Z",
+      "checked_at": "2026-11-29T00:23:03Z",
       "registered": true,
       "source": "doi.org handle + Crossref title",
       "title": "Large-scale benchmarking of prokaryotic annotation tools across thousands of species",
       "year": 2026
     },
+    "10.1186/s40168-020-00808-x": {
+      "authors": [
+        "Levy Karin",
+        "Mirdita",
+        "S\u00f6ding"
+      ],
+      "checked_at": "2026-11-29T00:23:03Z",
+      "registered": true,
+      "source": "doi.org handle + Crossref title",
+      "title": "MetaEuk\u2014sensitive, high-throughput gene discovery, and annotation for large-scale eukaryotic metagenomics",
+      "year": 2020
+    },
+    "10.1371/journal.pbio.3001007": {
+      "authors": [
+        "Steenwyk",
+        "Buida",
+        "Li",
+        "Shen",
+        "Rokas"
+      ],
+      "checked_at": "2026-11-29T00:23:04Z",
+      "registered": true,
+      "source": "doi.org handle + Crossref title",
+      "title": "ClipKIT: A multiple sequence alignment trimming software for accurate phylogenomic inference",
+      "year": 2020
+    },
     "10.1371/journal.pcbi.1000424": {
       "authors": [
         "Noble"
       ],
-      "checked_at": "2026-11-12T01:15:05Z",
+      "checked_at": "2026-11-29T00:23:04Z",
       "registered": true,
       "source": "doi.org handle + Crossref title",
       "title": "A Quick Guide to Organizing Computational Biology Projects",
@@ -265,7 +742,7 @@
         "Taylor",
         "Hovig"
       ],
-      "checked_at": "2026-11-12T01:15:05Z",
+      "checked_at": "2026-11-29T00:23:04Z",
       "registered": true,
       "source": "doi.org handle + Crossref title",
       "title": "Ten Simple Rules for Reproducible Computational Research",
@@ -280,23 +757,15 @@
         "Nederbragt",
         "Teal"
       ],
-      "checked_at": "2026-11-12T01:15:06Z",
+      "checked_at": "2026-11-29T00:23:05Z",
       "registered": true,
       "source": "doi.org handle + Crossref title",
       "title": "Good enough practices in scientific computing",
       "year": 2017
     },
-    "10.5281/zenodo.14897628": {
-      "authors": [],
-      "checked_at": "2026-11-12T01:15:06Z",
-      "registered": true,
-      "source": "doi.org handle",
-      "title": null,
-      "year": null
-    },
     "10.5281/zenodo.19154110": {
       "authors": [],
-      "checked_at": "2026-11-12T01:15:06Z",
+      "checked_at": "2026-11-29T00:23:05Z",
       "registered": true,
       "source": "doi.org handle",
       "title": null,
@@ -304,21 +773,63 @@
     },
     "10.5281/zenodo.23381313": {
       "authors": [],
-      "checked_at": "2026-11-12T01:15:06Z",
+      "checked_at": "2026-11-29T00:23:05Z",
       "registered": true,
       "source": "doi.org handle",
       "title": null,
       "year": null
     },
-    "10.64898/2026.01.08.698506": {
+    "10.5281/zenodo.23464780": {
+      "authors": [],
+      "checked_at": "2026-11-29T00:23:05Z",
+      "registered": true,
+      "source": "doi.org handle",
+      "title": null,
+      "year": null
+    },
+    "10.64898/2026.02.05.704073": {
       "authors": [
-        "Bushnell",
-        "Villada"
+        "Keluskar",
+        "Batra",
+        "Bezshapkin",
+        "Morton",
+        "Zhu"
       ],
-      "checked_at": "2026-11-12T01:15:06Z",
+      "checked_at": "2026-11-29T00:23:05Z",
       "registered": true,
       "source": "doi.org handle + Crossref title",
-      "title": "Deployable high-fidelity metagenome binning at scale with QuickBin",
+      "title": "TM-Vec 2s: Accelerated Protein Remote Homology Detection",
+      "year": 2026
+    },
+    "10.64898/2026.03.31.715528": {
+      "authors": [
+        "Bouras",
+        "Lim",
+        "Durr",
+        "Vreugde",
+        "Goesmann",
+        "Edwards",
+        "Schwengers"
+      ],
+      "checked_at": "2026-11-29T00:23:06Z",
+      "registered": true,
+      "source": "doi.org handle + Crossref title",
+      "title": "Baktfold: Sensitive protein functional annotation across the microbial tree of life using structural information",
+      "year": 2026
+    },
+    "10.64898/2026.04.06.712906": {
+      "authors": [
+        "Coleman",
+        "Ma",
+        "Qian",
+        "Jiang",
+        "Brown Kav",
+        "Korem"
+      ],
+      "checked_at": "2026-11-29T00:23:06Z",
+      "registered": true,
+      "source": "doi.org handle + Crossref title",
+      "title": "End-to-end evaluation of pipelines for metagenome-assembled genomes reveals hidden performance gaps",
       "year": 2026
     },
     "10.64898/2026.04.24.720536": {
@@ -337,10 +848,23 @@
         "Stanke",
         "Hoff"
       ],
-      "checked_at": "2026-11-12T01:15:07Z",
+      "checked_at": "2026-11-29T00:23:06Z",
       "registered": true,
       "source": "doi.org handle + Crossref title",
       "title": "Accurate ab\n                  <i>initio</i>\n                  gene prediction in eukaryotes with Tiberius in multiple clades",
+      "year": 2026
+    },
+    "10.64898/2026.10.12.758701": {
+      "authors": [
+        "Furqon",
+        "Wick",
+        "Roberts",
+        "Hall"
+      ],
+      "checked_at": "2026-11-29T00:23:07Z",
+      "registered": true,
+      "source": "doi.org handle + Crossref title",
+      "title": "Evaluating Nanopore read trimming and quality filtering in bacterial genomics",
       "year": 2026
     }
   },

@@ -1,2 +1,2 @@
-candidate_id	expected_clade	nesting_clade	support	tree_path
-virus_gene	EukFixture	EukFixture	0.97	phylogeny/virus_gene/tree.nwk
+candidate_id	expected_clade	nesting_clade	support	support_type	shalrt	tree_path
+virus_gene	EukFixture	EukFixture	0.97	ufboot	0.92	phylogeny/virus_gene/tree.nwk

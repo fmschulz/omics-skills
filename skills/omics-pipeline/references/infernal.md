@@ -1,53 +1,51 @@
 # Infernal `cmsearch` for rRNA and ncRNA detection
 
-Last verified: 2026-11-11
-Tool version/release checked: Infernal v1.1.5 (still the newest release on eddylab.org on 2026-11-11)
-Official docs/manual: http://eddylab.org/infernal/Userguide.pdf ; http://eddylab.org/infernal/
-Release/source: http://eddylab.org/infernal/ ; https://github.com/EddyRivasLab/infernal
+**Last verified:** 2026-11-28
+**Tool version/release checked:** Infernal v1.1.5; Rfam 15.1
+**Official docs/manual:** http://eddylab.org/infernal/Userguide.pdf ; http://eddylab.org/infernal/
+**Release/source:** http://eddylab.org/infernal/ ; https://github.com/EddyRivasLab/infernal
 
-Infernal applies covariance models (CMs) to search nucleotide sequences for RNA homologs. In this workflow it replaces `barrnap` as the default rRNA caller because Rfam covariance models cover all three domains of life plus organellar variants, and are kept current.
+Infernal applies covariance models (CMs) to search nucleotide sequences for RNA homologs. It replaces `barrnap` as the default rRNA caller because Rfam covariance models cover all three domains of life plus organellar variants.
 
-- **Project page:** http://eddylab.org/infernal/
-- **Rfam database:** https://rfam.org/
-- **Recommended version:** Infernal v1.1.5
-- **Citation:** Nawrocki & Eddy (2013) *Bioinformatics* 29:2933.
+- **Citation:** Nawrocki and Eddy (2013) *Bioinformatics* https://doi.org/10.1093/bioinformatics/btt509
 
-## Installation
+## Installation and Rfam setup
 
 ```bash
 pixi add infernal
-
-# Rfam.cm covariance model library
-wget https://ftp.ebi.ac.uk/pub/databases/Rfam/CURRENT/Rfam.cm.gz
-gunzip Rfam.cm.gz
-cmpress Rfam.cm
+# Check or fetch Rfam via $BIO_DB_ROOT/rfam/Rfam.cm (catalog entry: rfam)
+curl -fL https://ftp.ebi.ac.uk/pub/databases/Rfam/15.1/Rfam.cm.gz | gzip -dc > "$BIO_DB_ROOT/rfam/Rfam.cm"
+cmpress "$BIO_DB_ROOT/rfam/Rfam.cm"
 ```
 
 ## Rfam models for ribosomal RNA
 
-One model is enough for a test: `curl -L https://rfam.org/family/RF00177/cm -o RF00177.cm` returns a single covariance model that `cmsearch` reads without `cmpress`. Both the default and the relaxed search below ran with it on a *Mycoplasmoides genitalium* assembly on 2026-11-11 and found the one bacterial SSU rRNA gene.
+| Domain | SSU rRNA | LSU rRNA | 5S | 5.8S |
+| --- | --- | --- | --- | --- |
+| Bacteria | RF00177 (16S) | RF02541 (23S) | RF00001 | — |
+| Archaea | RF01959 (16S) | RF02540 (23S) | RF00001 | — |
+| Eukaryotes | RF01960 (18S) | RF02543 (28S) | RF00001 | RF00002 |
 
-Select the model set by the inferred domain of life. Run `cmsearch` once per model or pass a pre-pressed CM library with the relevant accessions selected via `cmsearch --tblout` filtering.
+## Default and relaxed search (with fixed `-Z`)
 
-| Domain | SSU rRNA | LSU rRNA | 5S | 5.8S | Notes |
-|--------|----------|----------|----|------|-------|
-| Bacteria | RF00177 (16S) | RF02541 (23S) | RF00001 | — | — |
-| Archaea | RF01959 (16S) | RF02540 (23S) | RF00001 | — | — |
-| Eukaryotes | RF01960 (18S) | RF02543 (28S) | RF00001 | RF00002 | — |
-
-## Default search
+Compute `Z_MB` once from the **whole** assembly (twice the total nucleotides in megabases for both strands) and pass the same `-Z` to every chunk when splitting contigs; otherwise per-chunk E-values drift and relaxed runs keep inconsistent hits.
 
 ```bash
-cmsearch --rfam --cut_ga --nohmmonly \
-  --cpu 8 \
-  --tblout output.tbl \
-  Rfam.cm assembly.fna > output.cmsearch
+Z_MB=$(awk '!/^>/{n+=length($0)} END{printf "%.3f", 2*n/1e6}' assembly.fna)
+
+# Default run: Rfam gathering thresholds + strict Rfam prefilters
+cmsearch --rfam --cut_ga --nohmmonly --cpu $THREADS -Z $Z_MB \
+  --tblout output.default.tbl Rfam.cm assembly.fna > output.default.cmsearch
+
+# Relaxed run: drop BOTH --cut_ga and --rfam (--rfam applies strict 20 Gb filters that cost sensitivity)
+cmsearch --nohmmonly --cpu $THREADS -Z $Z_MB \
+  --tblout output.relaxed.tbl Rfam.cm assembly.fna > output.relaxed.cmsearch
 ```
 
-`--cut_ga` applies Rfam gathering thresholds and is the default run. The relaxed run drops `--cut_ga`; cmsearch then reports hits up to E = 10 but marks only those within the inclusion threshold (`--incE`, default 0.01) with `!` in the tblout `inc` column. Count only `!` hits and record both the default and relaxed results in `ncRNA_census.tsv`.
+In the relaxed run, count only hits marked `!` in the tblout `inc` column (`--incE`, default 0.01); ignore `?` hits. Record `-Z` and both default and relaxed counts in `ncRNA_census.tsv`.
 
 ## Quality gates
 
 - Report counts per Rfam accession per assembly in `ncRNA_census.tsv`.
-- A credible negative finding (default and relaxed thresholds both empty) is a required result.
-- For metagenomic assemblies, allow multiple hits per contig and record their coordinates for downstream annotation.
+- A credible negative finding (default and relaxed both empty) is a required result.
+- Chunked runs share one whole-assembly `-Z`.

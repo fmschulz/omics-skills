@@ -19,7 +19,7 @@ Turn the project into a small written contract before creating directories or ru
 
 1. Name the project with a durable, specific directory name.
 2. Write the objective, analysis tracks, expected deliverables, input data types, compute environment, and known reference databases in `README.md`.
-3. Create `tasks/METHODS.md` immediately and record every setup command, software version, database path, option, seed, and SLURM job ID as work proceeds. Create `SUMMARY.md` for current status and high-level counts, and `tasks/todo.md` for active work (records follow `session-records`).
+3. Create `tasks/METHODS.md` immediately and record every setup command, software version, database path, option, seed, and SLURM job ID as work proceeds. Create `SUMMARY.md` for current status and high-level counts, and `tasks/todo.md` for active work (records follow `handoff`).
 4. Initialize dependency management before analysis: `pixi.toml` owns the project environment, Python libraries included; `uv run --script` runs self-contained helper scripts with inline (PEP 723) dependencies, such as `scripts/scaffold_project.py`.
 5. Check existing shared database locations before downloading references. For a new reference, use a named database directory and document source URL, version, date, checksum, and command.
 6. Put raw inputs and metadata in read-only data directories; never write cleaned, mapped, filtered, or derived outputs back into raw data.
@@ -74,7 +74,7 @@ Pass an explicit thread count to every tool; scheduler and login-node rules foll
 
 ### Environment pinning
 
-- Pin the stack in `pixi.toml` and commit `pixi.lock`; capture a container (Docker / Apptainer) for long-lived or shared analyses (Sandve 2013). Version choice, locking and the database record follow `tool-versions`.
+- Pin the stack in `pixi.toml` and commit `pixi.lock`; capture a container (Docker / Apptainer) for long-lived or shared analyses (Sandve 2013). Version choice, locking, and the database record follow `stop-overengineering`.
 - Record exact versions into each experiment's provenance file at run time (`samtools --version`, `bwa 2>&1 | head`) and into `tasks/METHODS.md`.
 - Make dependencies machine-readable and explicit (Wilson 2017); never rely on "whatever is on PATH".
 

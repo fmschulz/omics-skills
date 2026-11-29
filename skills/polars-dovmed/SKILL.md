@@ -16,14 +16,15 @@ Search the PubMed Central Open Access (`pmc`) and bioRxiv (`biorxiv`) corpora th
 - The helper and hosted API impose no request-rate quota, with or without a key. The helper needs no shared pacing state. Server capacity limits, result caps, polling intervals and HTTP 503 backoff still apply. Crossref enrichment retains its own pacing.
 - Local corpora: see `references/commands.md`.
 - Crossref contact address: pass `--crossref-email` only when the user gave an address for that purpose. Never take one from conversation, git config or system context. The helper reads no environment variable for it.
-- Without a key or local corpora the helper uses the hosted API anonymously. If the API is unreachable, say so and use another literature skill.
+- Without a key or local corpora the helper uses the hosted API anonymously. If `smoke_test.py` confirms the hosted API is unreachable, use `scripts/fallback_search.py` (Europe PMC or NCBI PMC E-utilities) and note fallback use in the report.
 
 ## Instructions
 
-Run the helper as `uv run --script ~/.agents/skills/polars-dovmed/scripts/query_literature.py`. Commands, the smoke check and troubleshooting are in `references/commands.md`.
+Run the helper as `uv run --script "$SKILL_DIR/scripts/query_literature.py"`. Commands, the smoke check, outage fallback, and troubleshooting are in `references/commands.md`.
 
 1. Create a run directory `tasks/polars-dovmed-runs/<date-topic>/` outside the skill directory. Save `prompt.txt`, `query.json`, payloads, raw responses, timing files and any curated summary there. Do not commit generated runs.
 2. Write `query.json` (format below) and inspect it before searching: spelling, aliases, regex escaping, noisy terms.
+   - **Prefer one focal anchor per discovery query:** in `--mode discovery`, the hosted API selects `signal_terms` automatically and can drop rare tool or taxon names when bundled alongside a common term (the helper warns when terms are dropped). Run separate single-anchor queries for distinct tools or taxa.
    - Start anchor-only: exact entity names and evidence-based aliases. For "hosts of X" or "distribution and genomics of X", search X and its aliases and use the topic words for triage or a second pass. Never add generic words (distribution, genome, environment, host, taxonomy) as peer OR concepts.
    - Do not invent aliases by splitting compact taxon, gene or clade names.
    - Put acronym collisions and wrong systems in `disqualifying_terms`.

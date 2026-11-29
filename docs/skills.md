@@ -23,14 +23,16 @@ A stage without scripts of its own is one decision page in [`skills/omics-pipeli
 
 | Page | Use when |
 |---|---|
-| `reads-qc-mapping.md` | Raw FASTQ, adapters, contaminants, mapping and coverage. |
-| `assembly.md` | QC-passed reads to isolate or metagenome contigs, with QUAST or MetaQUAST. |
-| `binning.md` | Binning contigs and scoring completeness, contamination and chimerism of MAGs. |
-| `gene-calling.md` | CDS prediction for prokaryotes, viruses and eukaryotes, and the tRNA and rRNA census. |
-| `phylogenomics.md` | Marker alignments, ML trees, support values and closest relatives. |
-| `structure.md` | Fold or complex prediction and structure search when sequence hits are weak. |
+| `databases.md` | Check `BIO_DB_ROOT` / `config/databases.toml` with `check_databases.py` and `database-catalog.toml`. |
+| `reads-qc-mapping.md` | Raw FASTQ, adapters (`Porechop_ABI` + `chopper`), `sylph` read profiling, `strobealign`/`minimap2` mapping. |
+| `assembly.md` | Isolate or metagenome contigs (`metaSPAdes`/`MEGAHIT`, `nanoMDBG`/`myloasm`/`metaFlye`, `Autocycler`), QUAST. |
+| `binning.md` | Binning (`QuickBin` 40.05 primary; `SemiBin2`/`COMEBin`), `CheckM2` + `GUNC`, `EukCC`. |
+| `gene-calling.md` | CDS prediction (`Pyrodigal`, `pyrodigal-gv`, `BRAKER3`/`Tiberius`/`MetaEuk`), `compleasm`, tRNA and rRNA (`cmsearch` fixed `-Z`). |
+| `phylogenomics.md` | `MAFFT`/`FAMSA2`, `ClipKIT`, `VeryFastTree` first then `IQ-TREE 3` (with `--fast`), `ete4`. |
+| `protein-families.md` | Homolog clustering (`MMseqs2 easy-cluster`) and orthology (`Proteinortho`). |
+| `structure.md` | `Phold`/`Baktfold` ProstT5 3Di, `Foldseek`, `TM-Vec`/`TM-Vec 2s`, and `Boltz-2`. |
 
-Tool notes sit beside the pages for tools that models know poorly: QuickBin, Autocycler, pyrodigal-gv, Infernal with its Rfam models, Boltz and TM-Vec.
+Tool notes sit beside the pages for tools that models know poorly: QuickBin (40.05), Autocycler, pyrodigal-gv, Infernal with its Rfam models, Boltz-2, and TM-Vec.
 
 ## Pipeline stage skills
 
@@ -38,10 +40,10 @@ Read these through `omics-pipeline`. Projects call their scripts by path, so the
 
 | Skill | Use when | Main result |
 |---|---|---|
-| `tracking-taxonomy-updates` | Routing sequences by domain with QuickClade before any domain-specific stage, comparing NCBI, GTDB, ICTV, or eukaryotic taxonomy releases, or assigning taxonomy. | `results/taxonomy/domain_routing.tsv`, GTDB-Tk, EukCC, vConTACT3, or GVClass assignments, and a versioned release change and conflict report. |
-| `bio-annotation` | Assigning function and taxonomy from sequence homology. | Annotation and taxonomy Parquet tables, `marker_census.tsv`, a family copy-number matrix, and `family_expansion_candidates.tsv`. |
-| `bio-viromics` | Detecting, classifying, and QCing viral contigs. | Viral calls, quality summaries, taxonomy evidence, and candidate discovery tables. |
-| `bio-interdomain-hgt` | Testing interdomain horizontal gene transfer and donor direction. | Homology, context, contamination, and per-gene phylogenetic evidence for candidate transfers. |
+| `tracking-taxonomy-updates` | Domain routing with calibrated QuickClade (BBTools 40.05) + Tiara + geNomad before any domain-specific stage, taxonomy release tracking, or classifier submission. | `results/taxonomy/domain_routing.tsv`, GTDB-Tk, EukCC, vConTACT3, or GVClass assignments, and versioned release change/conflict reports. |
+| `bio-annotation` | Assigning function and taxonomy from sequence homology (`pyhmmer`, `eggNOG-mapper` v2, `DIAMOND`/`MMseqs2-GPU`, `Bakta`, `InterProScan 6`, `TaxonKit` `lca -s ";"`). | Annotation and taxonomy Parquet tables, `marker_census.tsv`, a family copy-number matrix, and `family_expansion_candidates.tsv`. |
+| `bio-viromics` | Detecting, grading, and classifying viral contigs (`geNomad`, `CheckV`, `GVClass` for giant viruses, `vConTACT3`/`Phold` for phages) and endogenized viruses (`ViroSync`). | Branch-scoped viral/EVE calls, quality summaries, taxonomy evidence, and candidate discovery tables. |
+| `bio-interdomain-hgt` | Testing interdomain horizontal gene transfer with tree-decided direction polarization and frame-aware eukaryotic context checks. | Homology, context, contamination, and typed ML phylogenetic evidence for candidate transfers. |
 
 ## Skills from other repositories
 

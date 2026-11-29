@@ -1,9 +1,9 @@
 # GVClass Usage Guide
 
-Last verified: 2026-11-11
-Tool version/release checked: GVClass v2.1.0 software (2026-10-19); runtime resource bundle v2.1.0 (Zenodo DOI 10.5281/zenodo.23381313, about 1.5 GB in 24 parts). Options and columns checked against the CHANGELOG and docs of the v2.1.0 tag; not run (the bundle and the new torch environment are too large for a smoke test)
+Last verified: 2026-11-28
+Tool version/release checked: GVClass v2.2.0 software (2026-11-12; release notes checked); runtime resource bundle v2.1.0 (Zenodo DOI 10.5281/zenodo.23381313, unchanged) and optional screen add-on v2.1.0 (Zenodo DOI 10.5281/zenodo.23464780).
 Official docs/manual: https://NeLLi-team.github.io/gvclass/
-Release/source: https://github.com/NeLLi-team/gvclass/releases/tag/v2.1.0 ; https://github.com/NeLLi-team/gvclass
+Release/source: https://github.com/NeLLi-team/gvclass/releases/tag/v2.2.0 ; https://github.com/NeLLi-team/gvclass
 
 ## Official Documentation
 - Documentation site (CLI, configuration, output columns, markers): https://NeLLi-team.github.io/gvclass/
@@ -20,7 +20,8 @@ Parsers written for earlier versions need updates:
 - v2.1.0 no longer emits the labels `moderate` and `high` in `completeness_model_reliability`.
 - v2.1.0 reports `NaN` (not 0) for an estimate without informative markers, and a contamination estimate only for NCLDV targets with supported evidence.
 - v2.1.0 gives a eukaryotic domain only when its markers are at least 80% of the markers voting for a cellular domain. Otherwise the domain stays unassigned and `taxonomy_confidence` reports `mixed_cellular`.
-- The resource bundle v2.1.0 is required. Setup uses one exact source and does not follow Zenodo's latest release or fall back to an older bundle.
+- v2.2.0 runs contig screening automatically during a plain `gvclass` run whenever the screen add-on is installed (`setup-db --with-screen`; `--no-screen` disables it). `gvclass_summary.tsv` adds `screen_status`, `screen_cellular_pct`, `screen_giant_virus_pct`, `screen_flagged_pct`, and `contamination_type` (`cellular`, `mixed_viral`, or `clean`), and sets `estimated_contamination` to `screen_cellular_pct` (`contig_screen_cellular_v1`) when scored.
+- v2.2.0 moved its container image from the retired Sylabs library to GHCR: `oras://ghcr.io/nelli-team/gvclass:2.2.0`. Resource bundle v2.1.0 is unchanged (no database update needed).
 
 ## Installation
 
@@ -42,7 +43,7 @@ chmod +x gvclass
 ./gvclass --apptainer QUERY_DIR RESULTS_DIR -t 32
 ```
 
-The launcher pulls `library://nelligroup-jgi/gvclass/gvclass:2.1.0` and caches resources under `~/.cache/gvclass/resource-cache/v2.1.0`. `--resource-cache-dir` moves that cache to scratch. `--image PATH_OR_URI` selects a local `.sif` and implies `--apptainer`. The launcher calls `apptainer` by name. Container mode forwards the analysis options; `--config`, `--database` and the `--cluster-*` options work only in native mode, and `gvclass screen` is native only.
+The launcher pulls `oras://ghcr.io/nelli-team/gvclass:2.2.0` (moved from retired Sylabs library in v2.2.0) and caches resources under `~/.cache/gvclass/resource-cache/v2.1.0`. `--resource-cache-dir` moves that cache to scratch. `--image PATH_OR_URI` accepts `oras://`, `docker://`, or a local `.sif` and implies `--apptainer`. Container mode forwards analysis options including contig screening when the screen add-on is installed.
 
 ## Key Commands & Flags
 

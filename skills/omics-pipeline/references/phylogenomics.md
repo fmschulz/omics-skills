@@ -1,94 +1,82 @@
 # Phylogenomics
 
-**Last verified:** 2026-11-11
-**Tool version/release checked:** IQ-TREE v3.1.4; VeryFastTree v4.0.5; ETE Toolkit 4.4.0; MAFFT v7.526; trimAl v1.5.1 (`trimal --version` prints v1.5.rev1); ClipKIT 2.14.0 (release only, not run)
-**Official docs/manual:** https://iqtree.github.io/doc/ ; https://github.com/citiususc/veryfasttree ; https://etetoolkit.github.io/ete/
-**Release/source:** https://github.com/iqtree/iqtree3/releases/tag/v3.1.4 ; https://github.com/citiususc/veryfasttree/releases/tag/v4.0.5 ; https://github.com/etetoolkit/ete/releases/tag/4.4.0
+**Last verified:** 2026-11-28
+**Tool version/release checked:** VeryFastTree v4.0.5; IQ-TREE v3.1.4 (`iqtree3`); ETE Toolkit 4.4.0 (`ete4`); MAFFT v7.526; FAMSA v2.5.2 (docs checked); ClipKIT v2.14.0; trimAl v1.5.1
+**Official docs/manual:** https://github.com/citiususc/veryfasttree ; https://iqtree.github.io/doc/ ; https://github.com/refresh-bio/FAMSA ; https://github.com/JLSteenwyk/ClipKIT ; https://etetoolkit.github.io/ete/
+**Release/source:** https://github.com/citiususc/veryfasttree/releases/tag/v4.0.5 ; https://github.com/iqtree/iqtree3/releases/tag/v3.1.4 ; https://github.com/refresh-bio/FAMSA/releases/tag/v2.5.2 ; https://github.com/JLSteenwyk/ClipKIT/releases/tag/v2.14.0 ; https://github.com/etetoolkit/ete/releases/tag/4.4.0
 
-Shared rules (hypotheses, thresholds as results, environment, scheduler, threads): see the shared rules in [../SKILL.md](../SKILL.md). This page holds only the phylogenomics decisions.
+Shared rules (hypotheses, thresholds as results, environment, scheduler, threads): see [../SKILL.md](../SKILL.md). This page holds the phylogenomics order and traps.
 
 ## Use when
 
-You need marker alignments, ML trees, support values, or the closest relatives of a query genome. Inputs: unaligned marker FASTA files (protein or nucleotide, one per marker), reference files with SHA-256 checksums, and the literature-derived playbook for the inferred group (markers, reference sampling, rooting, placement).
+You need marker alignments, rapid placement trees, high-accuracy ML trees, support values, or the closest relatives of a query genome. Inputs: unaligned marker FASTA files (one per marker), reference files with recorded SHA-256 checksums, and the literature-derived playbook for the inferred group.
 
-## Tool choice
+## Tool choice (run `VeryFastTree` first, then `IQ-TREE 3`)
 
-| Case | Default | Use the alternative when |
+| Step / Case | Default | Use the alternative when |
 | --- | --- | --- |
-| Exploratory placement, reference screening, benchmark iterations, time-bounded runs | VeryFastTree, any size | - |
-| Final tree, up to about 2,000 taxa | IQ-TREE 3 (`iqtree3`) | - |
-| More than about 2,000 taxa, or memory or runtime unclear | VeryFastTree | add `-disk-computing` when RAM runs short; add `-fastest` only when runtime forces it |
-| Exploratory tree without VeryFastTree | `iqtree3 --fast` | the project requires IQ-TREE output; record the fallback |
-| Alignment | MAFFT `--auto` | - |
-| Trimming | trimAl `-automated1` | ClipKIT when phylogenetically informed trimming is preferred |
-| Tree handling (root, prune, collapse, distances, annotation) | ETE 4 (`ete4`, replaces `ete3`) | - |
+| Alignment | **MAFFT** `--auto` (small/medium sets) | large marker or protein-family alignments: **FAMSA2** (`famsa`; add `-medoidtree` for huge sets) |
+| Trimming | **ClipKIT** (`smart-gap`, preserves phylogenetically informative sites) | **trimAl** `-automated1` to reproduce a prior pipeline |
+| **Step 1: Fast initial tree & placement** | **VeryFastTree** (always run first — much faster than IQ-TREE for screening, rooting checks, long-branch/contaminant triage, and `>2,000` taxa) | `iqtree3 --fast` when rapid ML tree output in IQ-TREE format is preferred |
+| **Step 2: High-accuracy final tree** | **IQ-TREE 3** (`iqtree3` with `-m MFP -B 1000 --alrt 1000` and checkpoints, up to ~2,000 taxa) | keep **VeryFastTree** alone for `>2,000` taxa (add `-disk-computing` when RAM is tight) |
+| Tree handling (root, prune, collapse, distances) | **ETE 4** (`ete4`, replaces `ete3`) | — |
 
 ## Rules a model would not guess
 
-- Normalize all support to a 0-1 scale and record the scale. VeryFastTree reports 0-1. IQ-TREE reports SH-aLRT and UFBoot on 0-100, as one label `98.7/100` (SH-aLRT/UFBoot). Keep them as separate `sh_alrt` and `ufboot` rows. Mixed 0-1 and 0-100 values within one support type are an error.
-- Record a fixed positive seed and the thread count with every tree.
-- Check every reference file against its SHA-256 before any alignment runs.
-- ETE's default Newick parser rejects IQ-TREE `SH-aLRT/UFBoot` labels. Load with `parser=1` and split the label into properties.
-- Read support labels before rerooting. A label stored as a node name stays on its node and can end up on the wrong side of a rerooted branch.
-- After midpoint rooting with ete4, a node's support can be `None`. Guard before comparing.
-- On shared nodes, pass the allocated CPU count to `-T`, not `AUTO`. Keep VeryFastTree's default deterministic mode (`-threads-mode 1`) for reproducible trees.
-- Interrupted IQ-TREE run: repeat the exact original command and it resumes from the checkpoint. `--redo` discards that progress.
-- Support thresholds are project choices; state the one you use. IQ-TREE documentation suggests SH-aLRT 80 or more and UFBoot 95 or more. VeryFastTree: many studies treat 0.7 as moderate and 0.9 as strong.
-- Separate well-supported nearest relatives from weak placements in `closest_relatives.tsv`.
+- **Two-stage tree workflow:** Run **VeryFastTree** FIRST on every trimmed alignment to inspect topology, spot long-branch contaminants or misaligned sequences, and narrow down the focal clade quickly. Once the alignment and taxon sampling are clean, run **IQ-TREE 3** (`iqtree3`, Wong et al. (2026) *Molecular Biology and Evolution* https://doi.org/10.1093/molbev/msag117) for higher-accuracy publication/hypothesis-testing trees. Use `iqtree3 --fast` (parsimony/BIONJ + NNI refinement) when you want a fast IQ-TREE screening pass without full tree search.
+- **Large alignments with FAMSA2:** FAMSA2 (Gudyś et al. (2026) *Nature Biotechnology* https://doi.org/10.1038/s41587-026-03095-3) scales to huge protein sets where MAFFT stalls; pass `-t` <= physical core count (oversubscribing cores slows FAMSA) and `-medoidtree` for very large inputs.
+- **ClipKIT trimming:** ClipKIT keeps phylogenetically informative sites rather than stripping columns blindly (Steenwyk et al. (2020) *PLOS Biology* https://doi.org/10.1371/journal.pbio.3001007); record the mode (`smart-gap` default).
+- **Support normalization (0-1 scale):** VeryFastTree reports SH-like support on `0-1`. IQ-TREE reports `SH-aLRT/UFBoot` on `0-100` as one label (`98.7/100`). Normalize all support to `0-1`, keep `sh_alrt` and `ufboot` as separate rows, and never mix `0-1` and `0-100` values.
+- **ETE 4 Newick trap:** ETE's default parser rejects IQ-TREE `SH-aLRT/UFBoot` labels. Load with `parser=1` and parse `node.name` **before** rerooting (node names move with nodes rather than branches on rerooting). After midpoint rooting, guard against `node.support is None`.
+- **Threads, memory, seeds, and checkpoints:** Always pass a fixed positive `--seed` and explicit thread count (`-T $THREADS`, never `-T AUTO` on shared nodes; `-mem ${MEM_GB}G` on RAM-capped hosts). Keep VeryFastTree's deterministic mode (`-threads-mode 1`). Resume an interrupted IQ-TREE 3 run by repeating the exact same command (`--redo` discards checkpoints).
+- **Support thresholds:** Record project thresholds explicitly (typical IQ-TREE strong support: SH-aLRT `>=0.80` and UFBoot `>=0.95`; VeryFastTree exploratory support: `>=0.70` moderate, `>=0.90` strong). Separate well-supported relatives from weak placements in `closest_relatives.tsv`.
 
 ## Commands
 
-All lines below, including the ete4 snippet, ran on 2026-11-11 on 14 ribosomal-protein sequences from UniProt (`rpsC`, and `rplB` for MAFFT and trimAl). VeryFastTree's `-boot`, `-seed`, `-threads-mode` and `-disk-computing` are listed under `VeryFastTree -expert`, not under `--help`.
-
 ```bash
-# per marker; $FASTA is the unaligned marker file, $M the marker id, $OUT/$M the marker directory
+# 1. Align and trim per marker
 mafft --auto --thread $THREADS $FASTA > $OUT/$M/alignment.fasta
-trimal -in $OUT/$M/alignment.fasta -out $OUT/$M/trimmed.fasta -automated1
+# Large marker sets: famsa -t $THREADS $FASTA $OUT/$M/alignment.fasta
+clipkit $OUT/$M/alignment.fasta -o $OUT/$M/trimmed.fasta
+# Alternative: trimal -in $OUT/$M/alignment.fasta -out $OUT/$M/trimmed.fasta -automated1
 
-# final tree (writes $OUT/$M/trimmed.fasta.treefile)
-iqtree3 -s $OUT/$M/trimmed.fasta -m MFP -B 1000 --alrt 1000 --seed $SEED -T $THREADS
+# 2. Run VeryFastTree FIRST for fast placement, QC, and long-branch screening (-nt for DNA)
+VeryFastTree -boot 1000 -seed $SEED -threads $THREADS $OUT/$M/trimmed.fasta > $OUT/$M/veryfasttree.nwk
 
-# exploratory or large tree; add -nt for nucleotide markers
-VeryFastTree -boot 1000 -seed $SEED -threads $THREADS $OUT/$M/trimmed.fasta > $OUT/$M/tree.nwk
+# 3. Run IQ-TREE 3 for higher-accuracy final tree (repeat exact command to resume from checkpoint)
+iqtree3 -s $OUT/$M/trimmed.fasta -m MFP -B 1000 --alrt 1000 --seed $SEED -T $THREADS -mem ${MEM_GB}G
+# Fast IQ-TREE screening alternative (no full bootstrap search):
+# iqtree3 -s $OUT/$M/trimmed.fasta -m LG+G --fast --seed $SEED -T $THREADS -mem ${MEM_GB}G
 ```
 
-Parse an IQ-TREE tree and guard a rooted VeryFastTree tree with ete4:
+Parse an IQ-TREE tree and guard a rooted VeryFastTree tree with `ete4`:
 
 ```python
 from ete4 import Tree
 
-t = Tree(open("trimmed.fasta.treefile"), parser=1)  # labels arrive as node names
+t = Tree(open("trimmed.fasta.treefile"), parser=1)  # read labels before rerooting
 for node in t.traverse():
     if not node.is_leaf and "/" in (node.name or ""):
-        sh_alrt, ufboot = (float(v) for v in node.name.split("/"))
+        sh_alrt, ufboot = (float(v) / 100.0 for v in node.name.split("/"))
         node.add_props(sh_alrt=sh_alrt, ufboot=ufboot)
 
-v = Tree(open("tree.nwk"))
+v = Tree(open("veryfasttree.nwk"))
 v.set_outgroup(v.get_midpoint_outgroup())
 for node in list(v.traverse()):
     if not node.is_leaf and not node.is_root and node.support is not None and node.support < 0.70:
-        node.delete()  # weak node collapsed; the 0.70 cutoff is a project choice
+        node.delete()
 ```
 
 ## QC gates to record
 
-- Reference checksums matched; the seed is positive and recorded; the thread count is recorded.
-- Internal support is exported on a documented 0-1 scale without mixing IQ-TREE and VeryFastTree conventions.
-- Marker and reference choices are justified against the literature-derived playbook.
-- Every input sequence appears in the tree. A very long branch points to an alignment error or a contaminant; inspect the alignment first.
-- IQ-TREE: record the BIC-selected model and how close the next candidates are, the log-likelihood, tree length, proportion of invariable sites and Gamma shape. Extreme values can mean saturation.
-- Closest relatives are reported with support and distance, or the uncertainty is stated. An unmet support threshold is a result, not a reason to retune.
-- `relatives_manifest.tsv` is populated and the genome and proteome files exist, or each failed download has a reason.
+- Reference SHA-256 checksums, positive seed, thread count, and alignment/trimming tools are recorded.
+- Initial `VeryFastTree` check was inspected for long-branch artifacts or contaminants before running final `IQ-TREE 3`.
+- Internal support is normalized to `0-1` without mixing IQ-TREE and VeryFastTree conventions.
+- IQ-TREE BIC-selected model, log-likelihood, tree length, proportion of invariable sites, and Gamma shape are logged.
+- Every input sequence appears in the tree; unmet support thresholds are reported as results.
 
 ## Outputs
 
-The agent writes these. A restartable project driver follows the `bioinformatics-project` skill: write to `.tmp`, check, move, and reuse a stage only when its output is non-empty and its `.done` marker exists. Record seed, tree tool, threads, inputs and every command in a run manifest.
-
-Under `<run>/phylogenomics/`, where `<run>` is the dated run directory `results/<date>_<name>/` that `bioinformatics-project` defines:
-- `trees/{marker_id}/alignment.fasta`, `trimmed.fasta`, the tree (`tree.nwk` or `trimmed.fasta.treefile` with its IQ-TREE companion files) and `support.tsv`
-- `support.tsv` columns: `node_index support_type raw_support normalized_support` (`support_type` is `support`, `sh_alrt` or `ufboot`; `node_index` counts internal labels in file order)
-- `closest_relatives.tsv`: support, distance, taxonomy, reference accession, uncertainty note
-- `relatives/{accession}/genome.fna` and `proteins.faa`, plus `relatives_manifest.tsv` (accession, source database, taxonomy, genome size, gene count, reason for inclusion). The downstream comparative axes need this table.
-- `phylo_report.md` and `logs/`
-
-Pass well-supported relatives, or a documented broader set, to the annotation stage and the comparative axes (shared rule 3).
+Under `<run>/phylogenomics/`:
+- `trees/{marker_id}/`: `alignment.fasta`, `trimmed.fasta`, `veryfasttree.nwk`, `trimmed.fasta.treefile` (final IQ-TREE 3), and `support.tsv` (`node_index`, `support_type`, `raw_support`, `normalized_support`).
+- `closest_relatives.tsv`, `relatives/{accession}/`, `relatives_manifest.tsv`, `phylo_report.md`, and `logs/`.

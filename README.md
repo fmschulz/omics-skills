@@ -24,8 +24,8 @@ The pack holds twelve skills and one agent. It keeps what a current model cannot
 
 | Skill | Purpose |
 |---|---|
-| `omics-pipeline` | Entry for pipeline work: the shared rules, and one decision page each for read QC and mapping, assembly, binning, gene calling, phylogenomics and structure |
-| `tracking-taxonomy-updates`, `bio-annotation`, `bio-viromics`, `bio-interdomain-hgt` | Stage skills with scripts: domain routing and taxonomy, annotation, viromics, interdomain HGT |
+| `omics-pipeline` | Entry for pipeline work (HPC and workstation/laptop): shared rules, portable database catalog (`check_databases.py`), and decision pages for read QC/profiling/mapping, assembly, binning, gene calling, phylogenomics (`VeryFastTree` first then `IQ-TREE 3`), protein families, and structure |
+| `tracking-taxonomy-updates`, `bio-annotation`, `bio-viromics`, `bio-interdomain-hgt` | Stage skills with scripts: QuickClade 40.05 + Tiara + geNomad routing, functional annotation, branch-scoped viromics (`GVClass`, `vConTACT3`, `ViroSync`, `Phold`), and tree-polarized interdomain HGT |
 | `bioinformatics-project` | Project layout, pinned environment, restartable drivers, provenance |
 | `polars-dovmed`, `crossref-lookup`, `public-db-lookup` | Full-text literature search, DOI and citation metadata, public database records |
 | `bio-logic` | Hypothesis register and claim-against-evidence checks |

@@ -1,81 +1,70 @@
-# Structure annotation
+# Structure annotation and remote homology
 
-**Last verified:** 2026-11-11
-**Tool version/release checked:** Boltz v2.2.1 (docs and source of the tag, not run); ColabFold v1.6.3 (source of the tag, not run); Foldseek 10-941cd33 (bioconda build, and the static GPU build at commit 39b02b9; both run); TM-Vec 1.0.2 (original) and valentynbez/tmvec fork 1.1.0 at commit 6bdf11a (2026-07-24, still the head of the fork's default branch on 2026-11-11; source of that commit, not run)
-**Official docs/manual:** https://github.com/jwohlwend/boltz ; https://github.com/sokrypton/ColabFold ; https://github.com/steineggerlab/foldseek ; https://github.com/tymor22/tm-vec ; https://github.com/valentynbez/tmvec
-**Release/source:** https://github.com/jwohlwend/boltz/releases/tag/v2.2.1 ; https://github.com/sokrypton/ColabFold/releases/tag/v1.6.3 ; https://github.com/steineggerlab/foldseek/releases/tag/10-941cd33 ; https://github.com/tymor22/tm-vec/releases/tag/1.0.2
+**Last verified:** 2026-11-28
+**Tool version/release checked:** Phold v1.3.0 (docs/paper checked); Baktfold v0.4.0 (preprint/docs checked); Foldseek 10-941cd33 (CPU bioconda + static GPU build tested); Boltz v2.2.1; ColabFold v1.6.3; TM-Vec 1.0.2 / `valentynbez/tmvec` 1.1.0 (commit `6bdf11a`) + TM-Vec 2s (preprint)
+**Official docs/manual:** https://github.com/gbouras13/phold ; https://github.com/gbouras13/baktfold ; https://github.com/steineggerlab/foldseek ; https://github.com/jwohlwend/boltz ; https://github.com/sokrypton/ColabFold ; https://github.com/valentynbez/tmvec
+**Release/source:** https://github.com/gbouras13/phold/releases ; https://github.com/gbouras13/baktfold/releases ; https://github.com/steineggerlab/foldseek/releases/tag/10-941cd33 ; https://github.com/jwohlwend/boltz/releases/tag/v2.2.1 ; https://github.com/sokrypton/ColabFold/releases/tag/v1.6.3
 
-Shared rules (hypotheses, thresholds as results, environment, scheduler, threads): see the shared rules in [../SKILL.md](../SKILL.md). Tool notes kept in full: [boltz.md](boltz.md) and [tm-vec.md](tm-vec.md).
+Shared rules (hypotheses, thresholds as results, environment, scheduler, threads): see [../SKILL.md](../SKILL.md). Detailed notes: [boltz.md](boltz.md) and [tm-vec.md](tm-vec.md). Check databases first with `check_databases.py --stage structure` ([databases.md](databases.md)).
 
 ## Use when
 
-Sequence search gives weak or no hits, or you need a fold, a complex model or a prediction confidence. Inputs: `proteins.faa` (amino acids), a Boltz YAML for prediction, one Foldseek query structure (PDB or mmCIF) with a target database prefix, and a TM-Vec database (`.npz`). `BIO_DB_ROOT` points to the project or site database directory.
+Sequence search gives weak or no hits (hypothetical proteins), or you need a fold, a multimer/ligand complex, or structural search against PDB/AFDB. Inputs: `proteins.faa` (amino acids), a Boltz YAML for complex prediction, or query PDB/mmCIF structures.
 
 ## Tool choice
 
-| Case | Default | Use the alternative when |
+| Case | Default | Alternative / compute profile |
 | --- | --- | --- |
-| Triage of many candidates by remote homology | TM-Vec (pinned fork) | - |
-| Monomer, complex, protein-ligand affinity | Boltz-2 (MIT, CUDA) | - |
-| A deeper MSA than Boltz-2 builds | ColabFold with MMseqs2-GPU MSAs | - |
-| Fast monomer pre-screen | ESMFold | final models always go to Boltz-2 |
-| Structure search, clustering | Foldseek | `easy-multimersearch` for complex against complex |
+| Phage hypothetical proteins | **Phold** (ProstT5 3Di + Foldseek against >1.36M phage structures; CPU or GPU) | — |
+| Bacterial/archaeal hypothetical proteins | **Baktfold** (optional preprint ProstT5 3Di + Foldseek; CPU or GPU) | Sequence HMMs (`pyhmmer`) + Foldseek on predicted models |
+| Structure search & clustering | **Foldseek** (`easy-search`, `easy-multimersearch`) | Static GPU build (`--gpu 1`) on NVIDIA GPU with `makepaddedseqdb` |
+| Remote-homology embedding triage (GPU) | **TM-Vec** ([tm-vec.md](tm-vec.md); watch **TM-Vec 2s**) | Phold / Baktfold when no GPU or phage/microbial target |
+| Monomer, multimer, or protein-ligand complex (GPU) | **Boltz-2** (MIT, CUDA, [boltz.md](boltz.md)) | **ColabFold** (deep local MMseqs2-GPU MSAs); **ESMFold** for fast monomer pre-screen |
 
 ## Rules a model would not guess
 
-- AlphaFold3 is not part of this stack: non-commercial license and a large VRAM footprint. Use Boltz-2.
-- Run prediction on a GPU node. Keep Boltz in its own pixi environment (`boltz[cuda]` adds the cuEquivariance kernels).
-- Boltz YAML: `version: 1` and a non-empty `sequences` list. Each item holds one entity (`protein`, `dna`, `rna`, `ligand`) with an `id`. A ligand has exactly one of `smiles` or `ccd`.
-- Without `--use_msa_server`, every protein needs an `msa:` value: a path to an `.a3m` file, or `empty` for single-sequence mode (lower accuracy, not recommended).
-- `--use_msa_server` sends sequences to a public server. Pass it only with the user's explicit approval, recorded first. `colabfold_batch` without local MSAs also queries a public server; the same approval applies.
-- Foldseek `--gpu 1` needs CUDA Turing or newer and a target database built with `makepaddedseqdb`. Search the padded database, not the original. Use the static GPU build (`https://mmseqs.com/foldseek/foldseek-linux-gpu.tar.gz`): on an RTX A6000, the bioconda `foldseek` 10-941cd33 accepted `--gpu 1`, then ran at 100% CPU without a result until it was killed after 60 s, while the GPU build returned the same hits in 2 s.
-- Pass an explicit `--threads` to Foldseek; its default is all cores.
-- On a RAM-bound Foldseek search, `--sort-by-structure-bits 0` cuts memory by about 75%.
-- The pinned TM-Vec fork (commit 6bdf11a) differs from the original 1.0.2 CLI. Both subcommands need `--input-fasta`; `--query` from the fork's README is rejected. `--output` is a folder, and `tmvec search` writes `results.tsv` into it. It returns 5 neighbors per query (`--k-nearest`) and skips sequences over 1024 residues. Compute nodes without internet need the model files and `--local` at `build-db`; keep the stored model paths valid.
-- Keep the TM-Vec database checksum and the filter thresholds with the results.
+- **3Di predictions are NOT 3D structures:** Phold (Bouras et al. (2026) *Nucleic Acids Research* https://doi.org/10.1093/nar/gkaf1448) and Baktfold (Bouras et al. (2026) *bioRxiv* https://doi.org/10.64898/2026.03.31.715528, preprint) predict 3Di tokens from sequence via ProstT5 and search them with Foldseek. There is no predicted 3D model, no TM-score, and no lDDT — report the Foldseek E-value/bitscore and label the evidence `3di_prediction`, never "structural match". Note CLI flag spelling: `baktfold --foldseek-gpu` vs `phold --foldseek_gpu` (`phold run --cpu` without GPU).
+- **Method strengths:** In remote-homology benchmarks, 3D structure alignment leads for fold detection, embedding search aids function transfer at low sequence identity, and all methods struggle on disordered proteins (Liu et al. (2026) *Genome Biology* https://doi.org/10.1186/s13059-026-04201-z).
+- **Foldseek memory & GPU traps:**
+  - Always pass `--threads` and `--split-memory-limit` (~80% of allocated RAM). Full AFDB50 with C-alpha coordinates needs ~151 GB RAM; `--sort-by-structure-bits 0` drops coordinates and cuts memory to ~35 GB (changes score ranking, not E-values). Use PDB and AFDB Swiss-Prot on workstations.
+  - Foldseek `--gpu 1` requires an NVIDIA Turing+ GPU, a padded DB (`foldseek makepaddedseqdb`), and the **static GPU binary** (`https://mmseqs.com/foldseek/foldseek-linux-gpu.tar.gz`) — the bioconda build silently spun on CPU under `--gpu 1`.
+- **Public MSA server approval:** Both `boltz predict --use_msa_server` and `colabfold_batch` (without local MSAs) upload query sequences to public servers. Never pass them without explicit user approval recorded first. AlphaFold3 is excluded (non-commercial license).
 
 ## Commands
 
 ```bash
-# TM-Vec triage (build-db writes $TMDB.npz; search writes $OUT/tmvec/results.tsv)
-tmvec build-db --input-fasta $REF_FASTA --output $TMDB
-tmvec search --input-fasta $QUERY_FAA --database $TMDB.npz --output $OUT/tmvec
+# Phage hypotheticals (Phold; drop --cpu and add --foldseek_gpu on NVIDIA GPU)
+phold run -i $PHAGE_GBK -o $OUT/phold -t $THREADS -d "$BIO_DB_ROOT/phold/phold_db" --cpu
 
-# Boltz-2 (drop --use_msa_server unless the user approved the public upload)
-boltz predict $YAML --out_dir $OUT/boltz [--use_msa_server]
+# Bacterial/archaeal hypotheticals (optional preprint tool; add --foldseek-gpu on NVIDIA GPU)
+baktfold proteins -i $HYPOTHETICALS_FAA -o $OUT/baktfold -f -t $THREADS -d "$BIO_DB_ROOT/baktfold/baktfold_db"
 
-# Foldseek search (CPU); $QUERY is a PDB or mmCIF file
-foldseek easy-search $QUERY $FOLDSEEK_DB $OUT/foldseek_hits.tsv $OUT/foldseek_tmp --threads $THREADS
-# Foldseek GPU: pad the database once, then search it
-foldseek makepaddedseqdb $FOLDSEEK_DB ${FOLDSEEK_DB}_pad
-foldseek easy-search $QUERY ${FOLDSEEK_DB}_pad $OUT/foldseek_hits.tsv $OUT/foldseek_tmp --threads $THREADS --gpu 1
+# Foldseek search (CPU; add --sort-by-structure-bits 0 for RAM-bound AFDB50)
+foldseek easy-search $QUERY "$BIO_DB_ROOT/foldseek/pdb" $OUT/foldseek_hits.tsv $OUT/foldseek_tmp \
+  --threads $THREADS --split-memory-limit "${SPLIT_MEM_GB}G"
+
+# Foldseek GPU (NVIDIA + static GPU binary + padded DB)
+foldseek makepaddedseqdb "$BIO_DB_ROOT/foldseek/pdb" "$BIO_DB_ROOT/foldseek/pdb_pad"
+foldseek easy-search $QUERY "$BIO_DB_ROOT/foldseek/pdb_pad" $OUT/foldseek_hits.tsv $OUT/foldseek_tmp \
+  --threads $THREADS --split-memory-limit "${SPLIT_MEM_GB}G" --gpu 1
+
 # Complex against complex
-foldseek easy-multimersearch $QUERY_COMPLEX $TARGET_COMPLEX $OUT/multimer_hits.tsv $OUT/foldseek_tmp --threads $THREADS
-```
+foldseek easy-multimersearch $QUERY_COMPLEX $TARGET_COMPLEX $OUT/multimer_hits.tsv $OUT/foldseek_tmp \
+  --threads $THREADS --split-memory-limit "${SPLIT_MEM_GB}G"
 
-The Foldseek lines ran on 2026-11-11 on six PDB structures (`easy-search`, `makepaddedseqdb`, the GPU search) and on three hemoglobin entries (`easy-multimersearch` with a directory as target). The TM-Vec, Boltz and ColabFold lines were checked against the source of their pinned versions (options, defaults, output names) and were not run: the ProtT5 weights and the MSA databases are larger than a smoke test allows.
-
-```bash
-# ColabFold with MMseqs2-GPU MSAs; $MMSEQS is the mmseqs binary, $CF_DB the local ColabFold database
-colabfold_search --gpu 1 --threads $THREADS --mmseqs $MMSEQS $QUERY_FAA $CF_DB $OUT/msas
-colabfold_batch $OUT/msas $OUT/colabfold
+# Boltz-2 on GPU (pass --use_msa_server ONLY with recorded user approval)
+boltz predict $YAML --out_dir $OUT/boltz
 ```
 
 ## QC gates to record
 
-- Prediction success rate: the cutoff chosen for this project, the observed rate (models finished over models requested) and pass or fail. A failure is reported, not tuned away.
-- Search hit thresholds: the cutoff for each search (TM-Vec score, Foldseek E-value or TM-score), the number of hits kept at it, and pass or fail. Write the thresholds into `structure_hits.tsv`. A failure is reported, not tuned away.
-- `proteins.faa` is non-empty and amino-acid encoded; the Foldseek databases exist under the reference root.
-- GPU Foldseek searches use a `makepaddedseqdb` database.
-- Explicit user approval for any public MSA upload is recorded before the flag is used.
+- Prediction success rate (models finished / requested) and search hit cutoffs are recorded in `structure_hits.tsv`.
+- Every hit carries `evidence_type` (`3di_prediction`, `embedding`, or `structure`), target DB release, and no fabricated TM-score/lDDT for 3Di hits.
+- GPU Foldseek uses a `makepaddedseqdb` database and static GPU build.
+- Explicit user approval is recorded before any public MSA upload.
 
 ## Outputs
 
-The agent writes these. A restartable project driver follows the `bioinformatics-project` skill. Under `<run>/structure/`, where `<run>` is the dated run directory `results/<date>_<name>/` that `bioinformatics-project` defines:
-- `boltz/`: predictions and confidence files
-- `foldseek_hits.tsv`
-- `tmvec/results.tsv`
-- `structure_hits.tsv`: merged, filtered hits with the thresholds used
-- `structure_report.md` and `logs/`
-
-Send high-value unknowns back to the annotation stage for sequence-side context.
+Under `<run>/structure/`:
+- `phold/` or `baktfold/`, `foldseek_hits.tsv`, `boltz/`, optional `tmvec/results.tsv`.
+- `structure_hits.tsv` (merged, filtered hits with thresholds and `evidence_type`), `structure_report.md`, and `logs/`.

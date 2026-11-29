@@ -1,6 +1,6 @@
 ---
 name: tracking-taxonomy-updates
-description: Route genomes, bins, or contigs to domain classifiers with QuickClade, and track NCBI, GTDB, ICTV, and eukaryotic taxonomy releases. Use when assigning taxonomy, choosing a domain-specific tool, comparing releases, or resolving renamed taxa.
+description: Route genomes, bins, or contigs to domain classifiers with QuickClade (BBTools 40.05), Tiara, and geNomad, and track NCBI, GTDB, ICTV, and eukaryotic taxonomy releases. Use when assigning taxonomy, choosing a domain-specific tool, comparing releases, or resolving renamed taxa.
 disable-model-invocation: true
 ---
 
@@ -8,74 +8,68 @@ disable-model-invocation: true
 
 Two separate jobs. Domain routing is the first gate for the omics stage skills. Release tracking reports taxonomy changes and shares no steps with routing.
 
-Shared pipeline rules: read `~/.agents/skills/omics-pipeline/SKILL.md` first (in a plugin install, `../omics-pipeline/SKILL.md` from this file).
-
-`SKILL_DIR` is the directory that contains this `SKILL.md`, for example `~/.agents/skills/tracking-taxonomy-updates`. `RUN_DIR` is the run directory that `bioinformatics-project` defines (`results/<date>_<name>/`); stage outputs go to `$RUN_DIR/taxonomy/`. Only the routing table has a fixed path, `results/taxonomy/domain_routing.tsv`.
+Shared pipeline rules: read `../omics-pipeline/SKILL.md` first. `SKILL_DIR` is the directory that contains this `SKILL.md`. `RUN_DIR` is the dated run directory (`results/<date>_<name>/`); stage outputs go to `$RUN_DIR/taxonomy/`. Only the shared routing table has a fixed path, `results/taxonomy/domain_routing.tsv`.
 
 ## Instructions
 
-### Job 1: Domain routing (QuickClade, then a domain classifier)
+### Job 1: Domain routing (QuickClade 40.05 + Tiara + geNomad, then domain classifiers)
 
-1. Run QuickClade first on any assembly, MAG, SAG, isolate genome, bin set, or contig FASTA, through the BBTools container with `percontig` ([reference/tools.md](reference/tools.md)). Skip it only when the user supplies a trusted domain label and asks to skip triage. QuickClade routes; it is not the final authority.
-2. Convert the QuickClade machine output into the one routing table, `results/taxonomy/domain_routing.tsv`:
+1. Run **QuickClade** first on any assembly, MAG, SAG, isolate genome, bin set, or contig FASTA using `bryce911/bbtools:40.05` with `percontig` and an explicit offline spectra file (`ref="$BIO_DB_ROOT/quickclade/refseqA48_with_ribo.spectra.gz"`; see [reference/tools.md](reference/tools.md)). Pair it with **Tiara** for eukaryotic contig identification and **geNomad** for viral/plasmid contigs on metagenomes. Skip triage only when the user supplies a trusted domain label and asks to skip it. QuickClade routes; it is not the final authority.
+2. Convert QuickClade `format=machine` output (plus optional `--tiara` and `--genomad` tables) into the shared routing table, `results/taxonomy/domain_routing.tsv`:
 
    ```bash
    uv run --script "$SKILL_DIR/scripts/quickclade_to_routing.py" \
      "$RUN_DIR/taxonomy/quickclade_percontig.tsv" \
+     --tiara "$RUN_DIR/taxonomy/tiara.tsv" \
+     --genomad "$RUN_DIR/taxonomy/genomad_virus_summary.tsv" \
      --sample-id S1 --output results/taxonomy/domain_routing.tsv
    ```
 
-   - The converter reads the real `format=machine` columns (`#QueryName`, `Q_Contigs`, `lineage`, `Confidence`) and keeps the first row of each query, the best of the five hits QuickClade prints. It stops when a query spans more than one contig (the run lacked `percontig`).
-   - The domain is the `sk__` rank of the lineage (`Bacteria`, `Archaea`, `Eukaryota`, `Viruses`), or `Nucleocytoviricota` for the giant-virus phylum.
-   - `quickclade_confidence` is the domain-level value of the `Confidence` column (`d:`, 0 to 100). `--min-confidence` (default 90) sets the limit: a row below it gets `low_confidence` `true`, route `manual_review`, no downstream tool and `review_flag` `true`.
-   - The table refuses to overwrite. Add a second sample with `--append` and another `--sample-id`; a repeated sample and contig pair, or a table whose header is not exactly the columns below, stops the run and leaves the table unchanged. A lock file beside the table serialises concurrent runs. A `d:` value or `--min-confidence` outside a finite 0 to 100 is an input error.
-   - `fixtures/quickclade-machine.tsv` is unedited output of the `bryce911/bbtools:39.85` container; the test file records the command.
+   - Reads BBTools `40.05` (21 columns) and legacy `39.85` (26 columns) by header name, keeping the first (best) hit per query. Rejects multi-contig queries unless `--per-bin` is passed.
+   - Extracts the domain from `sk__` or `d__` prefixes (`Bacteria`, `Archaea`, `Eukaryota`, `Viruses`), or giant-virus phyla (`Nucleocytoviricota`, `Mirusviricota`, `Preplasmiviricota`).
+   - **Calibrated filter (never filters on `Confidence`):** QuickClade's `Confidence` column returns `d:98-100` even on random and short sequences, so `quickclade_confidence` is stored for provenance only. Claims require `Q_Bases >= --min-length` (default `3000`) and `k3dif <= --max-k3dif` (default `0.055`, skipped under `--per-bin`). Rows failing calibration get `quickclade_filter` (`short`, `no_domain`, or `distant`) and route to `manual_review` unless Tiara or geNomad provides domain evidence.
+   - **Multi-line merge:** `--tiara` confirms or rescues eukaryotic contigs (`eukarya`, `organelle`, `mitochondrion`, `plastid`) and flags prokaryote-vs-eukaryote conflicts as `manual_review`. `--genomad` routes giant viruses to `gvclass`, other viruses to `vcontact3`, and marks host-integrated proviruses (`provirus_excise_for_viromics`) without overwriting the host route.
+   - Atomic lock-guarded writes refuse to overwrite; pass `--append` with a new `--sample-id` to add samples without duplicates.
 
-3. Route each row:
-   - Bacteria or Archaea: GTDB-Tk. If the reference package is missing, install it under the project or shared database root, set `GTDBTK_DATA_PATH`, record the release, and pass `gtdbtk check_install` before classifying.
-   - Phage or prokaryotic virus: `bio-viromics`, then vConTACT3.
-   - Giant virus or Nucleocytoviricota: `bio-viromics`, then GVClass plus a marker-gene phylogeny.
-   - Eukaryota: EukCC.
-   - Mixed, low-confidence (`low_confidence` `true`), or conflicting domains: split or flag the contigs for manual review before any domain-specific tool.
-4. Submit GTDB-Tk, EukCC, vConTACT3, and GVClass through the scheduler (`hpc-slurm`), from the project root:
+3. Route each row to its domain classifier:
+   - **Bacteria or Archaea:** **GTDB-Tk** on HPC (check `GTDBTK_DATA_PATH` and `gtdbtk check_install`), or QuickClade `40.05` + marker-gene phylogenies on RAM-limited workstations.
+   - **Giant viruses** (`Nucleocytoviricota`, `Mirusviricota`, `Preplasmiviricota`): `bio-viromics` with **GVClass** + marker-gene phylogeny (`vConTACT3` is not required).
+   - **Phage or prokaryotic virus:** `bio-viromics` with **vConTACT3** (+ optional **Phold**).
+   - **Eukaryota:** **Tiara** (contig level) + **EukCC** (bin level; check low prokaryotic coding density `<0.85` as an extra bin screen) + eukaryote-aware gene calling; use **ViroSync** (`bio-viromics`) when screening eukaryotic genomes for endogenized viruses (EVEs).
+   - **Mixed, short/distant, or conflicting domains (`review_flag` `true`):** inspect or split before running domain-specific tools.
+
+4. Submit GTDB-Tk, EukCC, vConTACT3, or GVClass on Slurm via `hpc-slurm` from the project root:
 
    ```bash
    cd PROJECT_ROOT && SLURM_ACCOUNT=<account> "$SKILL_DIR/scripts/submit_taxonomy.sh" gtdbtk bins "$RUN_DIR/taxonomy/gtdbtk"
    ```
 
-   The wrapper submits with `--chdir=$PROJECT_ROOT`; `PROJECT_ROOT` defaults to the current directory and is never derived from the script path. The template [templates/taxonomy-tool.sbatch](templates/taxonomy-tool.sbatch) requests 16 CPUs, 64 GB, and 24 h, runs every tool with `pixi run --frozen` in the project's pixi environment (the project root holds `pixi.toml` and `pixi.lock`), writes the Slurm logs to `logs/taxonomy-<jobid>.out` and `.err` in the project root (the wrapper creates `logs/`), and passes `$SLURM_CPUS_PER_TASK` as the thread count to every tool. It needs `GTDBTK_DATA_PATH`, `EUKCC2_DB`, or `VCONTACT3_DB` for the matching tool; set `GTDBTK_EXTENSION` (GTDB-Tk, without the dot) or `EUKCC_SUFFIX` (EukCC, with the dot, such as `.fna`) when genome files do not end in `.fa`; both tools skip files with another ending. sbatch reads `SBATCH_CLUSTERS`, `SBATCH_PARTITION`, and `SBATCH_QOS` from the environment; set them as `hpc-slurm` says.
-   - vConTACT3 exits with "No database path provided (--db-path)" when `VCONTACT3_DB` is unset: run `vcontact3 prepare_databases --get-version latest --set-location DIR` and export `VCONTACT3_DB=DIR` before submitting.
-5. Normalize identifiers and taxonomy strings across tools, and flag disagreements between QuickClade, the classifier, and NCBI.
+   The template [templates/taxonomy-tool.sbatch](templates/taxonomy-tool.sbatch) runs tools via `pixi run --frozen`, writes logs to `logs/taxonomy-<jobid>.{out,err}`, and passes `$SLURM_CPUS_PER_TASK` as threads. Set `GTDBTK_EXTENSION` (without dot) or `EUKCC_SUFFIX` (with dot) when bins do not end in `.fa`.
+5. Normalize identifiers and taxonomy strings across tools (TaxonKit v0.20+ with `lca -s ";"` before `lineage`), and flag disagreements between QuickClade, Tiara, domain classifiers, and NCBI.
 
 ### Job 2: Taxonomy release tracking
 
 1. Fix the scope: domains, timeframe, and output type.
-2. Pull release notes and current releases from the sources in [reference/sources.md](reference/sources.md). The snapshots in [reference/last-verified-snapshots.md](reference/last-verified-snapshots.md) are examples; re-check the sources for any "latest" claim.
-3. Extract versioned changes and their impact, using stable identifiers from [reference/ranks-and-identifiers.md](reference/ranks-and-identifiers.md). When identifiers are missing, resolve names with TaxonKit and report merged or deleted taxid warnings.
-4. Deliver a versioned report from [reference/report-template.md](reference/report-template.md). When sources disagree on a taxon, report both assignments with conflict flags and provenance.
+2. Pull release notes and current releases from [reference/sources.md](reference/sources.md). Re-check live sources for any "latest" claim; [reference/last-verified-snapshots.md](reference/last-verified-snapshots.md) holds dated examples only.
+3. Extract versioned changes using stable identifiers ([reference/ranks-and-identifiers.md](reference/ranks-and-identifiers.md)); resolve names with TaxonKit and report merged/deleted taxid warnings.
+4. Deliver a versioned report from [reference/report-template.md](reference/report-template.md), flagging any cross-source disagreements with provenance.
 
 ## Input Requirements
 
-- Domain routing: genome, bin, or contig FASTA files; a QuickClade reference spectra file (`QUICKCLADE_REF`); the downstream databases; a Slurm account.
-- Release tracking: domains, timeframe, and the source systems to compare (NCBI, GTDB, ICTV, eukaryotic frameworks).
-- Tools come from the project's pinned pixi environment, which the batch jobs enter through `pixi run --frozen`; record its lockfile.
+- Domain routing: genome, bin, or contig FASTA; offline QuickClade spectra (`$BIO_DB_ROOT/quickclade/refseqA48_with_ribo.spectra.gz`); optional Tiara and geNomad outputs; downstream databases verified via `check_databases.py --stage domain-triage`.
+- Release tracking: domains, timeframe, and target authorities (NCBI, GTDB, ICTV, eukaryotic frameworks).
 
 ## Output
 
-- Domain routing:
-  - `$RUN_DIR/taxonomy/quickclade_percontig.tsv` (agent-authored path, written by QuickClade), under the run directory that `bioinformatics-project` defines (`results/<date>_<name>/<stage>/`, stage `taxonomy`)
-  - `results/taxonomy/domain_routing.tsv` (agent-authored path, fixed and shared, written by `quickclade_to_routing.py`) with columns `sample_id`, `query_id`, `contig_id`, `quickclade_domain`, `quickclade_taxonomy`, `quickclade_confidence`, `low_confidence`, `route`, `downstream_tool`, `review_flag`, `notes`
-  - tool outputs under `$RUN_DIR/taxonomy/{gtdbtk,eukcc,vcontact3,gvclass}/`
-  - a standardized assignment table joined on stable identifiers
-- Release tracking: a versioned taxonomy update summary and a cross-source conflict report.
+- (agent-authored) `$RUN_DIR/taxonomy/quickclade_percontig.tsv`, `tiara.tsv`, `genomad_virus_summary.tsv`.
+- (agent-authored) `results/taxonomy/domain_routing.tsv` (written by `quickclade_to_routing.py`) with columns `sample_id`, `query_id`, `contig_id`, `quickclade_domain`, `quickclade_taxonomy`, `quickclade_confidence`, `contig_bases`, `k3dif`, `quickclade_filter`, `evidence_sources`, `route`, `downstream_tool`, `review_flag`, `notes`.
+- Downstream classifier outputs under `$RUN_DIR/taxonomy/{gtdbtk,eukcc,vcontact3,gvclass}/`.
 
 ## Quality Gates
 
-- [ ] Routing: QuickClade ran first, per contig, and its table chose the downstream tools; rows with `low_confidence` `true` went to manual review.
-- [ ] Bacterial and archaeal routes report GTDB-Tk output and the GTDB release, or report the missing database as a blocker.
-- [ ] Viral routes separate prokaryotic viruses (vConTACT3) from giant-virus candidates (GVClass).
-- [ ] Eukaryotic routes use EukCC, not prokaryotic QC or taxonomy tools.
-- [ ] Classifier outputs are non-empty, with explicit thread counts.
-- [ ] Provenance lists tool versions, database releases, container tag and digest, and run dates.
-- [ ] Release tracking: every "latest" claim names the authority, version, and date; joins use stable identifiers (NCBI taxids, GTDB genome IDs), not names.
-- [ ] Items in [reference/qa-checklist.md](reference/qa-checklist.md) pass.
+- [ ] QuickClade (`40.05`, offline `ref=`) ran first per contig, calibrated by length and `k3dif` (not `Confidence`), paired with Tiara for eukaryotic screening on metagenomes.
+- [ ] Bacterial/archaeal routes report GTDB-Tk output (HPC) or documented QuickClade/marker placement (workstation).
+- [ ] Giant-virus routes use GVClass without requiring vConTACT3; phage routes use vConTACT3.
+- [ ] Eukaryotic routes use Tiara/EukCC, not prokaryotic QC tools.
+- [ ] Provenance records tool versions, container tag/digest, database releases, and run dates.
+- [ ] Release tracking joins on stable IDs (NCBI taxids, GTDB IDs) and passes [reference/qa-checklist.md](reference/qa-checklist.md).

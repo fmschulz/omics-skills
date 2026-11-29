@@ -1,109 +1,46 @@
-# TM-Vec
+# TM-Vec (GPU option)
 
-Fast protein structure embedding and similarity search using transformer-based vector representations.
+Fast protein structure embedding and remote-homology search using ProtT5-derived vector representations.
 
-Last verified: 2026-11-11
-Tool version/release checked: TM-Vec 1.0.2 (original; its last commit is from 2024-09-25); valentynbez/tmvec fork 1.1.0 at commit 6bdf11a (2026-07-24; still the head of the default branch on 2026-11-11; the fork has no tagged releases). Options, defaults and output names checked in `src/tmvec/cli.py` at that commit; not run (the ProtT5 weights are too large for a smoke test)
-Official docs/manual: https://github.com/tymor22/tm-vec; https://github.com/valentynbez/tmvec
-Release/source: https://github.com/tymor22/tm-vec/releases/tag/1.0.2
+**Last verified:** 2026-11-28
+**Tool version/release checked:** TM-Vec 1.0.2 (original); `valentynbez/tmvec` fork 1.1.0 at commit `6bdf11a` (CLI checked against `src/tmvec/cli.py`, not run); **TM-Vec 2s** noted (Feb 2026 preprint)
+**Official docs/manual:** https://github.com/tymor22/tm-vec ; https://github.com/valentynbez/tmvec
+**Release/source:** https://github.com/tymor22/tm-vec/releases/tag/1.0.2
 
-## Installation
+- **Citations:** Hamamsy et al. (2023) *Nature Biotechnology* https://doi.org/10.1038/s41587-023-01917-2 ; accelerated update **TM-Vec 2s**: *bioRxiv* https://doi.org/10.64898/2026.02.05.704073 (preprint; check upstream release before starting new large-scale runs).
 
-Pin the maintained fork in the project's Pixi environment. The original
-`tymor22/tm-vec` repository points users to `valentynbez/tmvec` for continued
-maintenance. The fork provides the `tmvec build-db` and `tmvec search`
-commands used below; the original 1.0.2 package ships `tmvec-build-database`
-and `tmvec-search` with different arguments. The fork's README shows
-`tmvec search --query`, but the pinned CLI (`src/tmvec/cli.py`) requires
-`--input-fasta` for both subcommands and rejects `--query`.
+## When to use
+
+Use on a CUDA GPU node when triaging large sets of divergent hypothetical proteins by structural embedding similarity. On CPU-only hosts or for phage/bacterial hypotheticals, prefer **Phold** or **Baktfold** ([structure.md](structure.md)).
+
+## Installation (pinned fork)
+
+Original `tymor22/tm-vec` (1.0.2) points to `valentynbez/tmvec` for continued maintenance. The fork exposes `tmvec build-db` and `tmvec search` and **requires `--input-fasta`** (its README shows `--query`, which `src/tmvec/cli.py` rejects):
 
 ```bash
 pixi add --pypi "tmvec @ git+https://github.com/valentynbez/tmvec.git@6bdf11adff9884cff54e4f69927d40edebc80038"
 ```
 
-With internet access the fork downloads its models on first use into a cache
-directory. Compute nodes without internet need the models copied in. Pass
-them to `build-db` with `--tm-vec-model` and `--protrans-model`, plus
-`--local` to stop download attempts. The database stores these model paths,
-and `search` reuses them: it ignores `--protrans-model` and uses
-`--tm-vec-model` only to override the stored path. Keep the stored paths
-valid on the compute node.
-
-### Download Model Weights
-Required for embedding generation:
-```bash
-mkdir Rostlab && cd Rostlab
-wget https://zenodo.org/record/4644188/files/prot_t5_xl_uniref50.zip
-unzip prot_t5_xl_uniref50.zip
-cd ..
-```
+Compute nodes without internet need the ProtT5 weights (`prot_t5_xl_uniref50.zip`, Zenodo `4644188`) and TM-Vec weights staged locally and passed via `--tm-vec-model`, `--protrans-model`, and `--local` at `build-db`. Keep the stored model paths valid on compute nodes because `search` reuses them.
 
 ## Available Models
 
 | Model | Max Length | Training Set | Use Case |
-|-------|-----------|--------------|----------|
-| `tmvec_swiss_model` | 300 residues | SWISS-PROT | Base model for short sequences |
-| `tmvec_swiss_model_large` | 1000 residues | SWISS-PROT | Long sequences, Swiss-Prot searches |
-| `tm_vec_cath_model` | 300 residues | CATH S40 | Base model for domain searches |
-| `tm_vec_cath_model_large` | 1000 residues | CATH S100 | Long domains, CATH searches |
+| --- | --- | --- | --- |
+| `tmvec_swiss_model` / `_large` | 300 / 1000 aa | Swiss-Prot | Full-protein searches |
+| `tm_vec_cath_model` / `_large` | 300 / 1000 aa | CATH S40 / S100 | Domain searches |
 
-Models available at: https://figshare.com/s/e414d6a52fd471d86d69
-
-## Pre-built Databases
-
-Download from Zenodo: https://zenodo.org/records/11199459
-
-- **CATH domains database** - Use with `tm_vec_cath_model_large`
-- **SWISS-PROT sequences** - Use with `tmvec_swiss_model_large`
-
-Embeddings stored as numpy arrays (.npy format):
-```python
-import numpy as np
-embeddings = np.load('database.npy', allow_pickle=True)
-```
-
-## Common Usage
-
-### Build a database
+## Commands
 
 ```bash
+# Build a reference embedding database (writes $TMDB.npz)
 tmvec build-db --input-fasta references.faa --output tmvec_db/references
-```
 
-### Search a database
-
-```bash
+# Search queries (--output is a directory; writes results.tsv and embeddings.npy)
 tmvec search \
   --input-fasta queries.faa \
   --database tmvec_db/references.npz \
   --output tmvec_out
 ```
 
-`--output` is a folder. The search writes the hit table to
-`tmvec_out/results.tsv` and, with the default `--output-fmt npz`, the query
-embeddings to `tmvec_out/embeddings.npy`.
-It returns 5 neighbors per query by default (`--k-nearest`) and skips
-sequences longer than 1024 residues. `build-db --output tmvec_db/references`
-writes `tmvec_db/references.npz`.
-
-## Input/Output Formats
-
-- **Input**: Protein sequences in FASTA format
-- **Output**:
-  - Vector embeddings (numpy arrays)
-  - Similarity scores for homology detection
-  - Position-indexed metadata linking embeddings to sequences
-
-## Performance Tips
-
-- Use GPU for embedding generation on large datasets
-- GPU users may need to reinstall PyTorch separately for optimal compatibility
-- Choose model size based on maximum sequence length in dataset
-- Pre-embed large databases for repeated searches
-
-## Typical Workflow
-
-1. Pin the maintained TM-Vec fork and model/cache paths.
-2. Build or obtain a versioned database.
-3. Search queries with `tmvec search`.
-4. Preserve the database checksum and filter thresholds with the results.
+`tmvec search` returns 5 neighbors per query (`--k-nearest`) and skips sequences longer than 1024 residues. Record the fork commit/version, model name, database checksum, and score cutoffs with the results.

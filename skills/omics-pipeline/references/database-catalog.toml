@@ -1,0 +1,248 @@
+# Portable database catalog for omics-skills (HPC and workstation/laptop).
+# Read by `skills/omics-pipeline/scripts/check_databases.py`; documented in
+# `skills/omics-pipeline/references/databases.md`.
+#
+# Paths are relative to BIO_DB_ROOT (environment variable or `config/databases.toml`).
+# Entries marked `optional = true` are shown with `--all`, `--include-optional`, or
+# `--name`; missing optional entries fail the exit code only when explicitly requested
+# via `--name`.
+
+[[database]]
+name = "quickclade"
+version = "RefSeq A48 (BBTools 39.85 spectra, used with 40.05)"
+path = "quickclade/refseqA48_with_ribo.spectra.gz"
+files = ["quickclade/refseqA48_with_ribo.spectra.gz"]
+stages = ["domain-triage", "binning"]
+skills = ["tracking-taxonomy-updates", "omics-pipeline"]
+optional = false
+url = "docker://bryce911/bbtools:39.85"
+notes = "BBTools 40.05 omits the bundled spectra file; extract `/bbmap/resources/refseqA48_with_ribo.spectra.gz` once from tag 39.85 (or build custom spectra with cladeloader.sh) and pass ref= offline."
+install_hint = "docker run --rm --entrypoint cat bryce911/bbtools:39.85 /bbmap/resources/refseqA48_with_ribo.spectra.gz > \"$BIO_DB_ROOT/quickclade/refseqA48_with_ribo.spectra.gz\""
+
+[[database]]
+name = "genomad"
+version = "v1.9"
+path = "genomad/genomad_db"
+files = ["genomad/genomad_db"]
+stages = ["domain-triage", "viromics", "viromics-phage", "viromics-other", "interdomain-hgt"]
+skills = ["bio-viromics", "tracking-taxonomy-updates", "bio-interdomain-hgt"]
+optional = false
+url = "https://zenodo.org/records/14886553/files/genomad_db_v1.9.tar.gz"
+notes = "Pairs with geNomad v1.13.0 (`GENOMAD_DB` or positional DATABASE argument)."
+install_hint = "genomad download-database \"$BIO_DB_ROOT/genomad\""
+
+[[database]]
+name = "checkv"
+version = "v1.5"
+path = "checkv/checkv-db-v1.5"
+files = ["checkv/checkv-db-v1.5"]
+stages = ["viromics", "viromics-phage", "viromics-other"]
+skills = ["bio-viromics"]
+optional = false
+url = "https://portal.nersc.gov/CheckV/checkv-db-v1.5.tar.gz"
+notes = "Pairs with CheckV v1.1.1 (`-d` or `CHECKVDB`)."
+install_hint = "checkv download_database \"$BIO_DB_ROOT/checkv\""
+
+[[database]]
+name = "gvclass"
+version = "v2.1.0"
+path = "gvclass/resources"
+files = ["gvclass/resources"]
+stages = ["viromics-giant-virus", "domain-triage"]
+skills = ["bio-viromics", "tracking-taxonomy-updates"]
+optional = false
+url = "https://zenodo.org/records/23381313"
+notes = "Sufficient for giant-virus classification (Nucleocytoviricota, Mirusviricota, Preplasmiviricota); vConTACT3 is not required for giant-virus studies."
+install_hint = "gvclass download-db --output \"$BIO_DB_ROOT/gvclass/resources\""
+
+[[database]]
+name = "vcontact3"
+version = "v232"
+path = "vcontact3/v232"
+files = ["vcontact3/v232"]
+stages = ["viromics-phage"]
+skills = ["bio-viromics", "tracking-taxonomy-updates"]
+optional = false
+url = "https://zenodo.org/records/19198397/files/v232.tar.xz"
+notes = "Prokaryotic virus (phage) taxonomy only; not required for giant-virus or EVE studies."
+install_hint = "vcontact3 prepare_databases --get-version latest --set-location \"$BIO_DB_ROOT/vcontact3\""
+
+[[database]]
+name = "virosync"
+version = "v1.3.0"
+path = "virosync"
+files = ["virosync"]
+stages = ["viromics-endogenized"]
+skills = ["bio-viromics"]
+optional = false
+url = "https://github.com/NeLLi-team/virosync"
+notes = "Resource bundle v1.3.0 for ViroSync v1.3.1 endogenized viral element (EVE) detection in eukaryotic genomes (~11.6 GB download, ~25.7 GB installed)."
+install_hint = "apptainer run -B \"$BIO_DB_ROOT:/db\" virosync_1.3.1.sif setup-resources  # or inside virosync repo: pixi run setup-virosync-resources"
+
+[[database]]
+name = "checkm2"
+version = "DIAMOND v3 (Zenodo 14897628)"
+path = "checkm2/CheckM2_database/uniref100.KO.1.dmnd"
+files = ["checkm2/CheckM2_database/uniref100.KO.1.dmnd"]
+stages = ["binning"]
+skills = ["omics-pipeline"]
+optional = false
+url = "https://zenodo.org/records/14897628/files/checkm2_database.tar.gz"
+notes = "Required for CheckM2 v1.1.0 (`CHECKM2DB` or `--database_path`)."
+install_hint = "checkm2 database --download --path \"$BIO_DB_ROOT/checkm2\""
+
+[[database]]
+name = "gunc"
+version = "progenomes_3"
+path = "gunc/gunc_db/gunc_db_progenomes3.dmnd"
+files = ["gunc/gunc_db/gunc_db_progenomes3.dmnd"]
+stages = ["binning"]
+skills = ["omics-pipeline"]
+optional = false
+url = "https://zenodo.org/records/19631883/files/gunc_db_progenomes3.dmnd.gz"
+notes = "Requires GUNC >=1.1.0. Record whether progenomes_3 or gtdb_214 was used."
+install_hint = "gunc download_db \"$BIO_DB_ROOT/gunc/gunc_db\" -db progenomes_3"
+
+[[database]]
+name = "eukcc"
+version = "ver_1.2"
+path = "eukcc/eukcc2_db_ver_1.2"
+files = ["eukcc/eukcc2_db_ver_1.2"]
+stages = ["binning", "domain-triage"]
+skills = ["omics-pipeline", "tracking-taxonomy-updates"]
+optional = false
+url = "https://ftp.ebi.ac.uk/pub/databases/metagenomics/eukcc/eukcc2_db_ver_1.2.tar.gz"
+notes = "Export `EUKCC2_DB=\"$BIO_DB_ROOT/eukcc/eukcc2_db_ver_1.2\"`."
+install_hint = "curl -fL https://ftp.ebi.ac.uk/pub/databases/metagenomics/eukcc/eukcc2_db_ver_1.2.tar.gz | tar -xz -C \"$BIO_DB_ROOT/eukcc\""
+
+[[database]]
+name = "gtdbtk"
+version = "R232"
+path = "gtdb_r232"
+files = ["gtdb_r232"]
+stages = ["binning", "domain-triage"]
+skills = ["omics-pipeline", "tracking-taxonomy-updates"]
+optional = true
+url = "https://data.gtdb.ecogenomic.org/releases/release232/232.0/"
+notes = "HPC default for prokaryotic taxonomy (~100 GB disk, ~140 GB RAM for bac120). Optional on workstations/laptops where QuickClade + skani/marker trees are used."
+install_hint = "Download gtdbtk_r232_data.tar.gz under \"$BIO_DB_ROOT/gtdb_r232\", export GTDBTK_DATA_PATH, and run `gtdbtk check_install`."
+
+[[database]]
+name = "sylph_globdb_c1000"
+version = "GlobDB r232 c1000"
+path = "globdb_r232/globdb_r232_sylph_c1000.syldb"
+files = ["globdb_r232/globdb_r232_sylph_c1000.syldb"]
+stages = ["reads-qc-mapping"]
+skills = ["omics-pipeline"]
+optional = true
+url = "https://fileshare.lisc.univie.ac.at/globdb/globdb_r232/"
+notes = "Fast (~8.1 GB) pre-assembly species/ANI read profile across 346,233 GlobDB species representatives. Use c200 (two-stage syl2db) on larger hosts for higher sensitivity."
+install_hint = "Fetch globdb_r232_sylph_c1000.syldb (or GTDB-R232 .syldb) into \"$BIO_DB_ROOT/globdb_r232/\"."
+
+[[database]]
+name = "rfam"
+version = "15.1"
+path = "rfam/Rfam.cm"
+files = ["rfam/Rfam.cm"]
+stages = ["gene-calling"]
+skills = ["omics-pipeline"]
+optional = false
+url = "https://ftp.ebi.ac.uk/pub/databases/Rfam/15.1/Rfam.cm.gz"
+notes = "Decompress and run `cmpress Rfam.cm` (or fetch individual rRNA CMs RF00177/RF01959/RF01960/RF02541/RF02540/RF02543/RF00001/RF00002)."
+install_hint = "curl -fL https://ftp.ebi.ac.uk/pub/databases/Rfam/15.1/Rfam.cm.gz | gzip -dc > \"$BIO_DB_ROOT/rfam/Rfam.cm\" && cmpress \"$BIO_DB_ROOT/rfam/Rfam.cm\""
+
+[[database]]
+name = "pfam"
+version = "39.0"
+path = "pfam/Pfam-A.hmm"
+files = ["pfam/Pfam-A.hmm"]
+stages = ["annotation"]
+skills = ["bio-annotation"]
+optional = false
+url = "https://ftp.ebi.ac.uk/pub/databases/Pfam/releases/Pfam39.0/Pfam-A.hmm.gz"
+notes = "Used by pyhmmer/HMMER for domain and family scans."
+install_hint = "curl -fL https://ftp.ebi.ac.uk/pub/databases/Pfam/releases/Pfam39.0/Pfam-A.hmm.gz | gzip -dc > \"$BIO_DB_ROOT/pfam/Pfam-A.hmm\" && hmmpress \"$BIO_DB_ROOT/pfam/Pfam-A.hmm\""
+
+[[database]]
+name = "bakta_light"
+version = "v6.0 light"
+path = "bakta/db-light"
+files = ["bakta/db-light"]
+stages = ["annotation"]
+skills = ["bio-annotation"]
+optional = true
+url = "https://zenodo.org/records/14916843/files/db-light.tar.xz"
+notes = "Bacteria and plasmids only (~3.9 GB unzipped); use full DB (~84 GB) on HPC when fine-grained CDS naming is needed."
+install_hint = "bakta_db download --output \"$BIO_DB_ROOT/bakta\" --type light"
+
+[[database]]
+name = "eggnog"
+version = "5.0.2"
+path = "eggnog"
+files = ["eggnog/eggnog.db", "eggnog/eggnog_proteins.dmnd"]
+stages = ["annotation"]
+skills = ["bio-annotation"]
+optional = false
+url = "https://eggnog5.embl.de/download/emapperdb-5.0.2/"
+notes = "Pairs with eggNOG-mapper v2 (~48 GB unpacked). Omit `--dbmem` unless >=128 GB RAM is allocated."
+install_hint = "download_eggnog_data.py -y --data_dir \"$BIO_DB_ROOT/eggnog\""
+
+[[database]]
+name = "interpro"
+version = "InterPro 111.0"
+path = "interpro"
+files = ["interpro"]
+stages = ["annotation"]
+skills = ["bio-annotation"]
+optional = true
+url = "https://ftp.ebi.ac.uk/pub/software/unix/iprscan/6/6.0/"
+notes = "Required for offline InterProScan 6 runs (`--no-matches-api`)."
+install_hint = "Fetch InterPro data release 111.0 into \"$BIO_DB_ROOT/interpro\" per InterProScan 6 docs."
+
+[[database]]
+name = "phold"
+version = "Search 1.0.0 + ProstT5"
+path = "phold/phold_db"
+files = ["phold/phold_db"]
+stages = ["viromics-phage", "structure"]
+skills = ["bio-viromics", "omics-pipeline"]
+optional = true
+url = "https://zenodo.org/records/16741548"
+notes = "Structure-informed bacteriophage protein annotation (~8.3 GB unpacked)."
+install_hint = "phold install -d \"$BIO_DB_ROOT/phold/phold_db\""
+
+[[database]]
+name = "baktfold"
+version = "v0.2.0 + ProstT5"
+path = "baktfold/baktfold_db"
+files = ["baktfold/baktfold_db"]
+stages = ["annotation", "structure"]
+skills = ["bio-annotation", "omics-pipeline"]
+optional = true
+url = "https://zenodo.org/records/23966802"
+notes = "Optional preprint tool for bacterial/archaeal hypothetical proteins via ProstT5 3Di + Foldseek (~17.1 GB unpacked)."
+install_hint = "baktfold install -d \"$BIO_DB_ROOT/baktfold/baktfold_db\""
+
+[[database]]
+name = "foldseek_pdb"
+version = "pdb100"
+path = "foldseek/pdb"
+files = ["foldseek/pdb"]
+stages = ["structure"]
+skills = ["omics-pipeline"]
+optional = false
+url = "https://foldseek.steineggerlab.workers.dev/pdb100.tar.gz"
+notes = "Core Foldseek structural search target (`foldseek databases PDB`)."
+install_hint = "foldseek databases PDB \"$BIO_DB_ROOT/foldseek/pdb\" \"$BIO_DB_ROOT/foldseek/tmp\""
+
+[[database]]
+name = "foldseek_swissprot"
+version = "AFDB Swiss-Prot"
+path = "foldseek/afdb_swissprot"
+files = ["foldseek/afdb_swissprot"]
+stages = ["structure"]
+skills = ["omics-pipeline"]
+optional = true
+url = "https://foldseek.steineggerlab.workers.dev/afdb_swissprot.tar.gz"
+notes = "Lightweight AlphaFoldDB Swiss-Prot target; use AFDB50 on HPC or with `--sort-by-structure-bits 0`."
+install_hint = "foldseek databases Alphafold/Swiss-Prot \"$BIO_DB_ROOT/foldseek/afdb_swissprot\" \"$BIO_DB_ROOT/foldseek/tmp\""

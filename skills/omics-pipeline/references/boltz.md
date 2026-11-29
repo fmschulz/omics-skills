@@ -1,189 +1,54 @@
-# Boltz
+# Boltz-2
 
-Biomolecular interaction model for structure prediction and binding affinity estimation.
+Biomolecular structure and interaction prediction model (proteins, DNA, RNA, ligands, complexes, and binding affinity; MIT license).
 
-Last verified: 2026-11-11
-Tool version/release checked: Boltz v2.2.1 (still the newest release on 2026-11-11; the `predict` options, YAML schema and affinity output fields were checked against the docs and source of that tag, not run)
-Official docs/manual: https://github.com/jwohlwend/boltz
-Release/source: https://github.com/jwohlwend/boltz/releases/tag/v2.2.1; https://boltz.ai
+**Last verified:** 2026-11-28
+**Tool version/release checked:** Boltz v2.2.1 (CLI options, YAML schema, and affinity fields checked against source; not smoke-tested locally)
+**Official docs/manual:** https://github.com/jwohlwend/boltz
+**Release/source:** https://github.com/jwohlwend/boltz/releases/tag/v2.2.1
+
+- **Citation:** Passaro et al. (2025) *bioRxiv* https://doi.org/10.1101/2025.06.14.659707 (preprint)
 
 ## Installation
 
-### Pixi (recommended)
-```bash
-# With CUDA support (adds the cuEquivariance kernels)
-pixi add --pypi "boltz[cuda]"
+Keep Boltz in its own Pixi environment/feature to avoid CUDA/PyTorch conflicts:
 
-# CPU only or non-CUDA GPU
-pixi add --pypi boltz
+```bash
+pixi add --pypi "boltz[cuda]"   # CUDA GPU (adds cuEquivariance kernels)
+pixi add --pypi boltz           # CPU or non-CUDA fallback
 ```
 
-**Important**: Keep Boltz in its own Pixi environment (or feature) to avoid dependency conflicts.
+## Input YAML Schema
 
-## Key Commands
+Every input YAML sets `version: 1` and a non-empty `sequences` list (`protein`, `dna`, `rna`, or `ligand` with `smiles` or `ccd`). Without `--use_msa_server`, every protein must set `msa:` to a local `.a3m` path (or `empty` for single-sequence mode, lower accuracy).
 
-### Basic Prediction
-```bash
-boltz predict input_path --use_msa_server
-```
-
-`--use_msa_server` sends the sequences to a public server, so it needs the user's approval first.
-
-### Help and Options
-```bash
-boltz predict --help
-```
-
-## Command-Line Flags
-
-### Input/Output
-
-| Flag | Description | Example |
-|------|-------------|---------|
-| `input_path` | Single YAML file or directory of YAML files | `boltz predict structures.yaml` |
-| `--out_dir` | Output directory path | `--out_dir results/` |
-| `--use_msa_server` | Use MSA generation server | `--use_msa_server` |
-
-### MSA Server Authentication
-Credentials can be provided through configuration when using protected MSA servers.
-
-### Batch Processing
-```bash
-# Directory of YAML files
-boltz predict input_configs/ --use_msa_server
-```
-
-## Input Format
-
-YAML files describing biomolecular systems and prediction tasks.
-
-Example structure (refer to official documentation for detailed specifications):
 ```yaml
 version: 1
 sequences:
   - protein:
       id: A
       sequence: MKTAYIAKQRQISFVKSHFSRQ
-      msa: ./A.a3m   # precomputed MSA; `empty` forces single-sequence mode (lower accuracy)
-  - ligand:
-      id: B
-      smiles: "CCO"
-properties:
-  - affinity:
-      binder: B
-```
-
-See project prediction instructions for complete YAML schema.
-
-## Output Format
-
-### Structure Files
-- Standard biomolecular structure formats
-- Confidence scores and quality metrics
-
-### Affinity Predictions
-
-| Output Field | Range | Description | Use Case |
-|--------------|-------|-------------|----------|
-| `affinity_probability_binary` | 0-1 | Probability ligand is a binder | Hit-discovery screening |
-| `affinity_pred_value` | log₁₀(IC₅₀) μM | Binding affinity prediction | Lead optimization |
-
-## Common Usage Examples
-
-### Protein Structure Prediction
-```bash
-boltz predict protein.yaml --use_msa_server
-```
-
-### Protein-Ligand Complex with Affinity
-```bash
-# YAML specifies protein, ligand, and affinity=true
-boltz predict complex_with_affinity.yaml --use_msa_server
-```
-
-### Batch Prediction
-```bash
-# Process all YAML files in directory
-boltz predict input_configs/ --use_msa_server --out_dir predictions/
-```
-
-### Without MSA Server
-Without `--use_msa_server`, Boltz requires an `msa:` value on every protein entity: the path to an `.a3m` file, or `empty` for single-sequence mode (lower accuracy, not recommended).
-```yaml
-sequences:
+      msa: ./A.a3m   # precomputed local MSA (or omit only with approved --use_msa_server)
   - protein:
-      id: A
-      sequence: MKTAYIAKQRQISFVKSHFSRQ
-      msa: ./A.a3m   # or: empty
+      id: B
+      sequence: GSLVPRGSHM
+      msa: ./B.a3m
 ```
+
+Add an optional `ligand` entry plus `properties: [{affinity: {binder: C}}]` when predicting small-molecule binding (`affinity_probability_binary` in `[0, 1]` and `affinity_pred_value` as `log10(IC50 uM)`).
+
+## Key Commands
+
 ```bash
-boltz predict input.yaml
+# Local precomputed MSAs (no external upload)
+boltz predict input.yaml --out_dir $OUT/boltz
+
+# Directory of YAML files with public MSA server (REQUIRES recorded user approval first!)
+boltz predict input_configs/ --out_dir $OUT/boltz --use_msa_server
 ```
 
-## Typical Use Cases
+## Rules and Limitations
 
-### 1. Biomolecular Structure Prediction
-Predict 3D structures of:
-- Proteins
-- Nucleic acids (DNA/RNA)
-- Protein complexes
-- Protein-nucleic acid complexes
-
-### 2. Binding Affinity Screening
-**Hit Discovery Phase**:
-- Screen large compound libraries
-- Use `affinity_probability_binary` to identify potential binders
-- Filter candidates with probability > threshold (e.g., 0.7)
-
-**Lead Optimization Phase**:
-- Rank candidate compounds
-- Use `affinity_pred_value` for quantitative comparison
-- Prioritize compounds with favorable IC₅₀ predictions
-
-### 3. Drug Discovery Workflows
-- Virtual screening of ligand libraries
-- Structure-based optimization
-- Affinity-guided compound refinement
-- Hit-to-lead progression
-
-### 4. Protein-Protein Interaction Prediction
-- Predict complex structures
-- Estimate binding interfaces
-- Guide experimental validation
-
-## Performance Tips
-
-- Use fresh Python environment to avoid dependency conflicts
-- MSA server access speeds up prediction for novel sequences
-- Batch processing multiple YAML files in single command for efficiency
-- GPU acceleration recommended for large-scale predictions
-
-## Workflow Integration
-
-### Typical Drug Discovery Pipeline
-1. **Target Selection**: Define protein target and binding site
-2. **Ligand Preparation**: Compile library of candidate molecules (SMILES)
-3. **Structure Prediction**: Generate protein-ligand complexes
-4. **Affinity Screening**: Filter by `affinity_probability_binary`
-5. **Lead Ranking**: Sort top hits by `affinity_pred_value`
-6. **Experimental Validation**: Test prioritized compounds
-
-### Protein Complex Analysis
-1. Prepare YAML with all complex components
-2. Run prediction with MSA server for sequence coverage
-3. Analyze predicted structure and confidence scores
-4. Validate interface predictions experimentally
-
-## Requirements
-
-- Python environment (fresh installation recommended)
-- CUDA support for GPU acceleration (optional)
-- MSA server access for improved predictions (optional)
-- YAML input files following Boltz specification
-
-## Limitations
-
-- Requires YAML configuration (learning curve for input format)
-- MSA server dependency for optimal performance
-- Affinity predictions are estimates (experimental validation recommended)
-- Computational requirements scale with system complexity
+- **Privacy / approval gate:** `--use_msa_server` uploads query sequences to a public server. Obtain and record explicit user approval before passing it.
+- **Hardware:** Run on a CUDA GPU node; VRAM scales rapidly with total residue/token count.
+- **Confidence reporting:** Always record structure confidence metrics (pLDDT / ipTM / pTM) alongside predicted coordinates; treat affinity estimates as hypotheses requiring validation.

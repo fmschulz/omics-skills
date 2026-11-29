@@ -1573,6 +1573,28 @@ def recommended_next_step(triaged_papers, primary_queries):
     return "details_triage_sufficient"
 
 
+def detect_dropped_signal_terms(
+    primary_queries: dict | None, signal_terms: list | None
+) -> list[str]:
+    """Return input query terms omitted from hosted-API discovery `signal_terms`."""
+    if not isinstance(primary_queries, dict) or not signal_terms:
+        return []
+    kept = {str(term).casefold() for term in signal_terms if str(term).strip()}
+    dropped = []
+    seen = set()
+    for concept, groups in primary_queries.items():
+        if str(concept).casefold() == "disqualifying_terms":
+            continue
+        for group in groups or ():
+            for term in group or ():
+                text = str(term).strip()
+                key = text.casefold()
+                if text and key not in kept and key not in seen:
+                    seen.add(key)
+                    dropped.append(text)
+    return dropped
+
+
 def main():
     args = parse_args()
     execution_mode = determine_execution_mode(args)
@@ -1896,6 +1918,15 @@ def main():
             "Some papers lacked complete citation metadata such as year or DOI."
         )
     if endpoint == "/api/scan_literature_advanced":
+        dropped_terms = detect_dropped_signal_terms(
+            payload.get("primary_queries"), result.get("signal_terms")
+        )
+        if dropped_terms:
+            preview = ", ".join(dropped_terms[:8])
+            summary["warnings"].append(
+                f"Discovery mode dropped input term(s) from signal_terms ({preview}). "
+                "Rerun one focal anchor per query for rare tool or taxon names."
+            )
         summary["warnings"].append(
             "Grouped scans improve recall for multi-concept biology queries."
         )
