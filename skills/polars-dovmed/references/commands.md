@@ -4,7 +4,7 @@
 
 ## Hosted API
 
-Requests have no per-minute quota, and the helper needs no pacing cache or lock files. Keep result caps and two year-band workers to respect server capacity. Job polling intervals, HTTP 503 backoff and Crossref pacing still apply.
+Set `POLARS_DOVMED_API_KEY` in the environment or the config file. Searches retrieve every page by default. Use `--max-results N` for a bounded sample across all selected bands. Save the full hit list with `--save-response`; the compact details ranking can cover fewer hits. Two year-band workers share server capacity. Job polling intervals, HTTP 503 backoff and Crossref pacing still apply.
 
 ```bash
 SKILL_DIR=~/.agents/skills/polars-dovmed
@@ -14,19 +14,19 @@ printf '%s\n' "papers describing hosts of Mirusviricota" > "$RUN/prompt.txt"
 # Write and inspect "$RUN/query.json" before searching.
 
 # bioRxiv discovery
-timeout 90s uv run --script "$SKILL_DIR/scripts/query_literature.py" \
+uv run --script "$SKILL_DIR/scripts/query_literature.py" \
   --queries-file "$RUN/query.json" --corpus biorxiv --mode discovery \
   --extract-matches none --add-group-counts primary \
-  --max-results 25 --details-rerank-limit 12 --poll-timeout 75 \
+  --all --details-rerank-limit 12 --poll-timeout 75 \
   --save-payload "$RUN/payload_biorxiv.json" --save-response "$RUN/results_biorxiv.json" \
   > "$RUN/summary_biorxiv.json" 2> "$RUN/time_biorxiv.txt"
 
 # OpenPMC discovery over the four clean year bands (year-band discovery is synchronous)
-timeout 120s uv run --script "$SKILL_DIR/scripts/query_literature.py" \
+uv run --script "$SKILL_DIR/scripts/query_literature.py" \
   --queries-file "$RUN/query.json" --corpus pmc --mode discovery \
   --year-bands clean_split --year-band-workers 2 --skip-details-rerank \
   --extract-matches none --add-group-counts primary \
-  --max-results 25 --poll-timeout 120 \
+  --all --poll-timeout 120 \
   --save-payload "$RUN/payload_pmc.json" --save-response "$RUN/results_pmc.json" \
   > "$RUN/summary_pmc.json" 2> "$RUN/time_pmc.txt"
 
@@ -50,7 +50,7 @@ uv run --script "$SKILL_DIR/scripts/query_literature.py" \
 ```
 
 - Local mode runs `pixi run dovmed scan` inside a polars-dovmed checkout given by `--local-repo-dir` (default `~/dev/polars-dovmed`); a missing directory stops the run with a clear message.
-- With no API key, `--execution-mode auto` uses the hosted API anonymously unless `--local-parquet-pattern` or the corpus variable is set.
+- With no API key, `--execution-mode auto` uses configured local parquet for grouped searches. Without parquet it exits with key setup instructions.
 - `--corpus pmc` reads `DOVMED_PMC_PARQUET` and `--corpus biorxiv` reads `DOVMED_BIORXIV_PARQUET` unless `--local-parquet-pattern` is given. Run one scan per corpus.
 - Local runs record `--corpus-revision` (or `DOVMED_CORPUS_REVISION`) and read `flattened.csv`, falling back to `processed.parquet` (or the legacy `prcoessed.parquet`) only when the compact output is absent. `--timeout` caps a local scan (default 900 seconds).
 - Local corpora come from upstream `dovmed download`, `dovmed build-parquet` and `dovmed scan` (<https://github.com/UriNeri/polars-dovmed>). The pack ships neither an API key nor the corpora.
@@ -63,7 +63,7 @@ uv run --script "$SKILL_DIR/scripts/query_literature.py" \
 uv run --script "$SKILL_DIR/scripts/smoke_test.py" --run-dir tasks/polars-dovmed-runs/smoke-test
 ```
 
-Run either check before declaring an outage. When an outage is confirmed, run the bundled fallback against Europe PMC or NCBI PMC using the same `query.json` (never pass personal email addresses unless the user explicitly supplied one):
+A missing key or HTTP 401/403 requires a credential check. When an outage is confirmed, run the bundled fallback against Europe PMC or NCBI PMC using the same `query.json` (never pass personal email addresses unless the user explicitly supplied one):
 
 ```bash
 uv run --script "$SKILL_DIR/scripts/fallback_search.py" \

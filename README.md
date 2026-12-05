@@ -43,7 +43,7 @@ The pipeline stages share a few rules, stated once in `skills/omics-pipeline/SKI
 - **Reflection after each step.** After each major result or QC gate, the agent records what was observed, which hypotheses gained or lost support, and the next discriminating check.
 - **Literature-derived analysis plan.** Before deciding what is "interesting" the agent reads the literature for the inferred group and summarises which markers, comparison sets, plots, and outliers are diagnostic.
 - **Comparative axes against close relatives.** When relatives are available, the query is run through five axes (genome-property frontier, marker-gene census, per-family copy number, conserved neighborhoods, and non-coding RNA census), and each axis gets a comparison table.
-- **Literature search.** `polars-dovmed` queries PMC and bioRxiv through the connector, the hosted API, or a local parquet `dovmed scan`. An outage is reported, never skipped silently.
+- **Literature search.** `polars-dovmed` queries PMC and bioRxiv through the connector, the keyed hosted API, or a local parquet `dovmed scan`. The helper retrieves all pages by default. Use `--max-results N` to limit the full search.
 - **Findings table.** A report ends with a table of candidates, each with its evidence, confidence, comparison baseline, literature context and follow-up test. Negative findings are stated.
 
 ## Tooling baseline

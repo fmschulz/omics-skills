@@ -23,7 +23,13 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
+from typing import Any
 
+HOSTED_PAGE_SIZE = 100
+KEY_SETUP = (
+    "Set POLARS_DOVMED_API_KEY in the environment or ~/.config/polars-dovmed/.env "
+    "for hosted access, or configure local parquet."
+)
 HTTP_503_RETRY_DELAYS = (2, 4, 8, 16, 30)
 ASYNC_ENDPOINTS = {
     "/api/search_literature": "search_literature",
@@ -170,7 +176,15 @@ def parse_args():
         default="discovery",
         help="Structured-search mode for --queries-file/--group. Default is discovery for fast candidate retrieval.",
     )
-    parser.add_argument("--max-results", type=int, default=25)
+    limits = parser.add_mutually_exclusive_group()
+    limits.add_argument(
+        "--all", action="store_true", help="Retrieve all matching papers (default)."
+    )
+    limits.add_argument(
+        "--max-results",
+        type=int,
+        help="Maximum total papers across pages and year bands.",
+    )
     parser.add_argument("--fast-mode", action="store_true")
     parser.add_argument(
         "--search-columns",
@@ -360,6 +374,8 @@ def parse_args():
         parser.error("use either --year-band for a single band or --year-bands for parallel fan-out")
     if args.year_bands and args.details:
         parser.error("--year-bands applies to search requests, not paper-details lookups")
+    if args.max_results is not None and args.max_results < 1:
+        parser.error("--max-results must be at least 1")
     if args.year_band_workers < 1:
         parser.error("--year-band-workers must be at least 1")
     if args.timeout is not None and args.timeout < 1:
@@ -368,8 +384,11 @@ def parse_args():
 
 
 def load_api_key():
-    """Return the API key from the environment, or None for anonymous access."""
-    return os.environ.get("POLARS_DOVMED_API_KEY") or None
+    """Require credentials before sending any hosted request."""
+    key = os.environ.get("POLARS_DOVMED_API_KEY", "").strip()
+    if not key:
+        raise SystemExit(KEY_SETUP)
+    return key
 
 
 def determine_execution_mode(args):
@@ -379,10 +398,8 @@ def determine_execution_mode(args):
     # --query and --details are only supported by the API path.
     if args.query or args.details:
         return "api"
-    if os.environ.get("POLARS_DOVMED_API_KEY"):
+    if os.environ.get("POLARS_DOVMED_API_KEY", "").strip():
         return "api"
-    # The hosted API answers without a key, so go local only when a local
-    # corpus is configured.
     env_var = LOCAL_CORPUS_ENV.get(corpus)
     if args.local_parquet_pattern or (env_var and os.environ.get(env_var)):
         return "local"
@@ -623,10 +640,12 @@ def build_structured_request(primary_queries, args):
         "primary_queries": primary_queries,
         "corpus": effective_corpus(args),
         "year_band": None if args.year_band == "all" else args.year_band,
-        "search_columns": [col.strip() for col in args.search_columns.split(",") if col.strip()],
+        "search_columns": [
+            col.strip() for col in args.search_columns.split(",") if col.strip()
+        ],
         "extract_matches": args.extract_matches,
         "add_group_counts": args.add_group_counts,
-        "max_results": args.max_results,
+        "max_results": min(args.max_results or HOSTED_PAGE_SIZE, HOSTED_PAGE_SIZE),
         "mode": args.mode,
     }
     return "/api/scan_literature_advanced", payload
@@ -646,7 +665,7 @@ def build_request(args):
         "query": args.query,
         "corpus": effective_corpus(args),
         "year_band": None if args.year_band == "all" else args.year_band,
-        "max_results": args.max_results,
+        "max_results": min(args.max_results or HOSTED_PAGE_SIZE, HOSTED_PAGE_SIZE),
         "extract_matches": False,
         "fast_mode": args.fast_mode,
     }
@@ -722,7 +741,7 @@ def read_flattened_papers(path, max_results):
         papers = []
         for row in reader:
             papers.append(compact_local_paper(row))
-            if len(papers) >= max_results:
+            if max_results is not None and len(papers) >= max_results:
                 break
     return papers
 
@@ -733,7 +752,7 @@ def read_processed_papers(path, max_results):
         return []
     import polars as pl
 
-    rows = pl.read_parquet(path).head(max_results).to_dicts()
+    rows = pl.read_parquet(path, n_rows=max_results).to_dicts()
     return [compact_local_paper(row) for row in rows]
 
 
@@ -871,11 +890,11 @@ def make_request(base_url, endpoint, api_key, *, method="GET", payload=None):
     if payload is not None:
         data = json.dumps(payload).encode("utf-8")
     headers = {"User-Agent": "Mozilla/5.0"}
-    if api_key:
-        headers["X-API-Key"] = api_key
+    if not api_key:
+        raise SystemExit(KEY_SETUP)
     if payload is not None:
         headers["Content-Type"] = "application/json"
-    return urllib.request.Request(
+    request = urllib.request.Request(
         f"{base_url}{endpoint}",
         data=data,
         headers={
@@ -883,6 +902,8 @@ def make_request(base_url, endpoint, api_key, *, method="GET", payload=None):
         },
         method=method,
     )
+    request.add_unredirected_header("X-API-Key", api_key)
+    return request
 
 
 def request_json(base_url, endpoint, api_key, *, timeout, method="GET", payload=None):
@@ -1018,34 +1039,99 @@ def run_async_job(
         time.sleep(max(1, int(sleep_for)))
 
 
-def execute_request(
-    base_url,
-    endpoint,
-    api_key,
-    payload,
+def _execute_page(
+    base_url: str,
+    endpoint: str,
+    api_key: str,
+    payload: dict,
     *,
-    timeout,
-    use_async_jobs,
-    poll_timeout,
-    poll_interval,
-):
+    timeout: int,
+    use_async_jobs: bool,
+    **polling: int,
+) -> dict:
+    """Submit one page or lookup, keeping error bodies out of logs."""
     try:
         if use_async_jobs:
-            return run_async_job(
-                base_url,
-                endpoint,
-                api_key,
-                payload,
-                poll_timeout=poll_timeout,
-                poll_interval=poll_interval,
-            )
+            return run_async_job(base_url, endpoint, api_key, payload, **polling)
         return post_json(base_url, endpoint, api_key, payload, timeout)
     except urllib.error.HTTPError as exc:
-        raise RuntimeError(
-            f"http error {exc.code}: {exc.read().decode('utf-8')}"
-        ) from exc
+        if exc.code in (401, 403):
+            raise SystemExit(
+                f"HTTP {exc.code}: hosted credentials rejected. {KEY_SETUP}"
+            ) from None
+        raise RuntimeError(f"HTTP {exc.code} on {endpoint}") from exc
     except urllib.error.URLError as exc:
         raise RuntimeError(f"request failed: {exc.reason}") from exc
+
+
+def execute_request(
+    base_url: str,
+    endpoint: str,
+    api_key: str,
+    payload: dict,
+    *,
+    max_results: int | None = None,
+    **options: Any,
+) -> dict:
+    """Retrieve bounded pages until the search is exhausted or its total is reached."""
+    if endpoint not in ASYNC_ENDPOINTS:
+        return _execute_page(base_url, endpoint, api_key, payload, **options)
+    papers = []
+    elapsed_ms = 0
+    cursors = set()
+    request_payload = payload
+    while True:
+        page = _execute_page(base_url, endpoint, api_key, request_payload, **options)
+        if page.get("error") or not isinstance(page.get("papers"), list):
+            raise RuntimeError(str(page.get("error") or "Search page omitted papers"))
+        elapsed_ms += page.get("elapsed_ms") or 0
+        papers.extend(page["papers"])
+        cursor = page.get("next_cursor")
+        if max_results is not None and len(papers) >= max_results:
+            break
+        if cursor is None:
+            if "next_cursor" not in page and (
+                page.get("result_limit_applied")
+                or len(page["papers"]) >= payload["max_results"]
+                or (page.get("total_found") or 0) > len(papers)
+            ):
+                raise RuntimeError(
+                    "Search returned a capped page without a continuation cursor"
+                )
+            break
+        if not isinstance(cursor, str) or not cursor or cursor in cursors:
+            raise RuntimeError("Search returned an invalid or repeated cursor")
+        cursors.add(cursor)
+        request_payload = {**payload, "cursor": cursor}
+    retrieved = papers[:max_results]
+    limited = bool(
+        cursor is not None
+        or len(papers) > len(retrieved)
+        or ("next_cursor" not in page and page.get("result_limit_applied"))
+    )
+    merged = {
+        **page,
+        "papers": retrieved,
+        "returned": len(retrieved),
+        "result_limit_applied": limited,
+        "pages_retrieved": len(cursors) + 1,
+        "elapsed_ms": elapsed_ms,
+        "total_found": max(len(papers), page.get("total_found") or 0),
+    }
+    if "summary" in page:
+        dates = sorted(
+            hit["publication_date"] for hit in retrieved if hit.get("publication_date")
+        )
+        merged["summary"] = {
+            **page["summary"],
+            "total_papers": merged["total_found"],
+            "papers_with_doi": sum(bool(hit.get("doi")) for hit in retrieved),
+            "date_range": {
+                "earliest": dates[0] if dates else None,
+                "latest": dates[-1] if dates else None,
+            },
+        }
+    return merged
 
 
 def should_use_async_jobs(args, endpoint, payload):
@@ -1115,6 +1201,8 @@ def merge_parallel_year_band_results(year_bands, band_results, elapsed_ms):
                 "elapsed_ms": result.get("elapsed_ms"),
                 "total_found": result.get("total_found"),
                 "returned": len(band_papers),
+                "pages_retrieved": result.get("pages_retrieved"),
+                "result_limit_applied": result.get("result_limit_applied"),
                 "strategy_used": result.get("strategy_used"),
             }
         )
@@ -1163,6 +1251,7 @@ def execute_parallel_year_band_requests(
                 endpoint,
                 api_key,
                 band_payload,
+                max_results=args.max_results,
                 timeout=timeout,
                 use_async_jobs=use_async_jobs,
                 poll_timeout=poll_timeout,
@@ -1180,11 +1269,16 @@ def execute_parallel_year_band_requests(
 
     elapsed_ms = int((time.monotonic() - started) * 1000)
     merged = merge_parallel_year_band_results(year_bands, band_results, elapsed_ms)
-    if not merged["papers"] and merged["year_band_errors"]:
+    if merged["year_band_errors"]:
         errors = "; ".join(
             f"{item['year_band']}: {item['error']}" for item in merged["year_band_errors"]
         )
         raise RuntimeError(f"parallel year-band search failed: {errors}")
+    merged["result_limit_applied"] = (
+        args.max_results is not None and len(merged["papers"]) > args.max_results
+    ) or any(band["result_limit_applied"] for band in merged["year_band_results"])
+    merged["papers"] = merged["papers"][: args.max_results]
+    merged["returned"] = len(merged["papers"])
     return merged
 
 
@@ -1646,6 +1740,7 @@ def main():
             "target_endpoint": endpoint,
             "target_payload": payload,
         }
+    submitted_payload_info["total_limit"] = args.max_results
     maybe_save_json(args.save_payload, submitted_payload_info)
     try:
         if args.year_bands:
@@ -1665,13 +1760,14 @@ def main():
                 endpoint,
                 api_key,
                 payload,
+                max_results=args.max_results,
                 timeout=timeout,
                 use_async_jobs=use_async_jobs,
                 poll_timeout=args.poll_timeout,
                 poll_interval=args.poll_interval,
             )
     except RuntimeError as exc:
-        if args.discovery_fallback and endpoint.endswith("advanced"):
+        if args.discovery_fallback and payload.get("mode") == "advanced":
             endpoint, payload = build_discovery_request(args)
             use_async_jobs = should_use_async_jobs(args, endpoint, payload)
             if args.year_bands:
@@ -1697,6 +1793,7 @@ def main():
                 args.save_discovery_payload or args.save_payload,
                 {
                     **submitted_payload_info,
+                    "total_limit": args.max_results,
                     "note": f"discovery fallback after advanced query failure: {exc}",
                 },
             )
@@ -1717,14 +1814,17 @@ def main():
                     endpoint,
                     api_key,
                     payload,
+                    max_results=args.max_results,
                     timeout=120,
                     use_async_jobs=use_async_jobs,
                     poll_timeout=args.poll_timeout,
                     poll_interval=args.poll_interval,
                 )
+            result["fallback_reason"] = str(exc)
         else:
             raise SystemExit(str(exc)) from None
     if should_run_details_rerank(args, endpoint, payload, result):
+        maybe_save_json(args.save_response, result)
         corpus = payload.get("corpus") or "pmc"
         candidate_id_field = "pmc_id"
         candidate_ids = []
@@ -1796,10 +1896,6 @@ def main():
     ):
         advanced_payload = dict(payload)
         advanced_payload["mode"] = "advanced"
-        advanced_payload["max_results"] = max(
-            args.max_results,
-            min(args.details_rerank_limit, args.max_results),
-        )
         try:
             if args.year_bands:
                 advanced_result = execute_parallel_year_band_requests(
@@ -1818,6 +1914,7 @@ def main():
                     endpoint,
                     api_key,
                     advanced_payload,
+                    max_results=args.max_results,
                     timeout=args.timeout or 600,
                     use_async_jobs=use_async_jobs,
                     poll_timeout=args.poll_timeout,
@@ -1846,14 +1943,9 @@ def main():
         except RuntimeError as exc:
             result["advanced_refinement"] = {"error": str(exc)}
             result["recommended_next_step"] = "advanced_refinement_failed"
-    if (
-        args.discovery_fallback
-        and endpoint.endswith("advanced")
-        and payload.get("mode") == "discovery"
-    ):
-        maybe_save_json(args.save_discovery_response or args.save_response, result)
-    else:
-        maybe_save_json(args.save_response, result)
+    maybe_save_json(args.save_response, result)
+    if args.discovery_fallback and payload.get("mode") == "discovery":
+        maybe_save_json(args.save_discovery_response, result)
     if args.raw:
         print(json.dumps(result, indent=2))
         return
@@ -1873,7 +1965,8 @@ def main():
         )
     summary = {
         "endpoint": endpoint,
-        "mode": args.mode if args.queries_file or args.group else None,
+        "mode": payload.get("mode"),
+        "fallback_reason": result.get("fallback_reason"),
         "strategy_used": result.get("strategy_used"),
         "elapsed_ms": result.get("elapsed_ms"),
         "parallel_year_bands": result.get("parallel_year_bands"),
@@ -1882,6 +1975,8 @@ def main():
         "signal_terms": result.get("signal_terms"),
         "discovery_query": result.get("discovery_query"),
         "reported_total": result.get("total_found"),
+        "retrieved_before_triage": len(result.get("papers") or []),
+        "result_limit_applied": result.get("result_limit_applied"),
         "returned": len(papers),
         "paper_source": (
             "advanced_refinement"
@@ -1893,9 +1988,15 @@ def main():
         "details_lookup": result.get("details_lookup"),
         "advanced_refinement": (
             {
-                "strategy_used": (result.get("advanced_refinement") or {}).get("strategy_used"),
-                "elapsed_ms": (result.get("advanced_refinement") or {}).get("elapsed_ms"),
-                "returned": len((result.get("advanced_refinement") or {}).get("papers") or []),
+                "strategy_used": (result.get("advanced_refinement") or {}).get(
+                    "strategy_used"
+                ),
+                "elapsed_ms": (result.get("advanced_refinement") or {}).get(
+                    "elapsed_ms"
+                ),
+                "returned": len(
+                    (result.get("advanced_refinement") or {}).get("papers") or []
+                ),
                 "error": (result.get("advanced_refinement") or {}).get("error"),
             }
             if result.get("advanced_refinement") is not None

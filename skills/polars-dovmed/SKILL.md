@@ -12,11 +12,11 @@ Search the PubMed Central Open Access (`pmc`) and bioRxiv (`biorxiv`) corpora th
 
 ## Access
 
-- Hosted API: the key is optional. Without `POLARS_DOVMED_API_KEY` the helper runs anonymously. With a key, set it in the environment or in `~/.config/polars-dovmed/.env`; the helper then sends it as `X-API-Key`, and an invalid key fails with HTTP 403. Never pass the key in argv or write it to run directories, memory records, summaries or answers. Keys come from the service admin.
-- The helper and hosted API impose no request-rate quota, with or without a key. The helper needs no shared pacing state. Server capacity limits, result caps, polling intervals and HTTP 503 backoff still apply. Crossref enrichment retains its own pacing.
+- Hosted searches, job polling and details lookups require a service key. Set `POLARS_DOVMED_API_KEY` in the environment or in `~/.config/polars-dovmed/.env`. The helper sends the key in the `X-API-Key` header. Obtain a key from the service admin and keep it out of commands, run files and reports.
+- Requests have no per-minute quota. The helper follows each search cursor until the last page by default. Use `--all` to make this explicit or `--max-results N` to limit the total returned across pages and year bands. Job polling, HTTP 503 backoff and Crossref pacing still apply.
 - Local corpora: see `references/commands.md`.
 - Crossref contact address: pass `--crossref-email` only when the user gave an address for that purpose. Never take one from conversation, git config or system context. The helper reads no environment variable for it.
-- Without a key or local corpora the helper uses the hosted API anonymously. If `smoke_test.py` confirms the hosted API is unreachable, use `scripts/fallback_search.py` (Europe PMC or NCBI PMC E-utilities) and note fallback use in the report.
+- Local parquet scans work offline without a key. Resolve missing or rejected keys before retrying the hosted service. If `smoke_test.py` confirms the hosted API is unreachable, use `scripts/fallback_search.py` (Europe PMC or NCBI PMC E-utilities) and note fallback use in the report.
 
 ## Instructions
 
@@ -71,11 +71,11 @@ For a range that crosses bands, pass a comma list, for example `--year-bands 202
 
 ## Input Requirements
 
-A literature question turned into an inspected `query.json`, network access to the hosted API (a key is optional) or local parquet files, and a writable run directory.
+A literature question turned into an inspected `query.json`, a valid hosted key and network access or local parquet files, and a writable run directory.
 
 ## Output
 
-The run directory files, plus a paper list with titles, identifiers, corpus, relevance notes and timing. Warn about timeouts, HTTP 502, `Database not found`, missing metadata and fallback use.
+The `papers` array in `--save-response FILE` contains the retrieved search hits. The stdout summary can show only the candidates selected for details reranking. Use `--raw` for the full response on stdout. The run directory also contains a paper list with titles, identifiers, corpus, relevance notes and timing. Warn about timeouts, HTTP 502, `Database not found`, missing metadata and fallback use.
 
 ## Quality Gates
 

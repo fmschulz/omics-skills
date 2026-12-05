@@ -17,6 +17,7 @@ from unittest.mock import call, patch
 REPO_ROOT = Path(__file__).resolve().parents[1]
 MODULE_PATH = REPO_ROOT / "skills" / "polars-dovmed" / "scripts" / "query_literature.py"
 SPEC = importlib.util.spec_from_file_location("query_literature", MODULE_PATH)
+assert SPEC is not None
 query_literature = importlib.util.module_from_spec(SPEC)
 assert SPEC.loader is not None
 sys.modules[SPEC.name] = query_literature
@@ -73,6 +74,199 @@ class PolarsDovmedLocalTests(unittest.TestCase):
         )
         self.assertEqual(request.full_url, "http://127.0.0.1:8000/api/search_literature")
 
+    def test_search_consumes_cursors_and_preserves_raw_hits(self) -> None:
+        for flags in ([], ["--all"], ["--max-results", "105"]):
+            with self.subTest(flags=flags), tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "response.json"
+                pages = [
+                    {
+                        "papers": [{"pmc_id": str(i)} for i in range(100)],
+                        "next_cursor": "second",
+                    },
+                    {
+                        "papers": [{"pmc_id": str(i)} for i in range(100, 132)],
+                        "next_cursor": None,
+                    },
+                ]
+                argv = [
+                    "query",
+                    "--group",
+                    "anchor=alpha",
+                    "--skip-details-rerank",
+                    "--save-response",
+                    str(path),
+                    "--execution-mode",
+                    "api",
+                    *flags,
+                ]
+                with (
+                    patch.object(sys, "argv", argv),
+                    patch.object(
+                        query_literature, "load_api_key", return_value="fixture"
+                    ),
+                    patch.object(
+                        query_literature, "run_async_job", side_effect=pages
+                    ) as job,
+                    contextlib.redirect_stdout(io.StringIO()),
+                ):
+                    query_literature.main()
+                first, second = [item.args[3] for item in job.call_args_list]
+                self.assertEqual(second, {**first, "cursor": "second"})
+                expected = 105 if "--max-results" in flags else 132
+                self.assertEqual(len(json.loads(path.read_text())["papers"]), expected)
+
+    def test_repeated_cursor_and_failed_band_abort(self) -> None:
+        for flags, pages in (
+            ([], [{"papers": [], "next_cursor": "loop"}] * 2),
+            ([], [{"papers": [{"pmc_id": str(i)} for i in range(100)]}]),
+            (
+                ["--year-bands", "2024_plus,pre_2010"],
+                [
+                    {"papers": [{"pmc_id": "1"}], "next_cursor": None},
+                    {"error": "Database not found"},
+                ],
+            ),
+        ):
+            argv = [
+                "query",
+                "--group",
+                "anchor=alpha",
+                "--sync",
+                "--execution-mode",
+                "api",
+                *flags,
+            ]
+            with (
+                patch.object(sys, "argv", argv),
+                patch.object(query_literature, "load_api_key", return_value="fixture"),
+                patch.object(query_literature, "post_json", side_effect=pages),
+                self.assertRaisesRegex(SystemExit, "cursor|Database not found"),
+            ):
+                query_literature.main()
+
+    def test_auth_rejection_does_not_retry_as_discovery(self) -> None:
+        argv = [
+            "query",
+            "--group",
+            "anchor=alpha",
+            "--discovery-fallback",
+            "--mode",
+            "advanced",
+            "--execution-mode",
+            "api",
+        ]
+        for code in (401, 403):
+            error = query_literature.urllib.error.HTTPError(
+                "https://api.example.org", code, "", {}, None
+            )
+            with (
+                patch.object(sys, "argv", argv),
+                patch.object(query_literature, "load_api_key", return_value="fixture"),
+                patch.object(
+                    query_literature.urllib.request, "urlopen", side_effect=error
+                ) as request,
+                self.assertRaisesRegex(SystemExit, str(code)),
+            ):
+                query_literature.main()
+            request.assert_called_once()
+
+    def test_details_rerank_preserves_full_discovery_on_disk(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "raw.json"
+            argv = [
+                "query",
+                "--group",
+                "anchor=alpha",
+                "--execution-mode",
+                "api",
+                "--save-response",
+                str(output),
+                "--details-rerank-limit",
+                "1",
+            ]
+            hits = [{"pmc_id": str(i), "title": "alpha"} for i in range(4)]
+            with (
+                patch.object(sys, "argv", argv),
+                patch.object(query_literature, "load_api_key", return_value="fixture"),
+                patch.object(
+                    query_literature,
+                    "run_async_job",
+                    return_value={"papers": hits, "next_cursor": None},
+                ),
+                patch.object(
+                    query_literature, "post_json", return_value={"papers": hits[:1]}
+                ),
+                contextlib.redirect_stdout(io.StringIO()) as stdout,
+            ):
+                query_literature.main()
+            self.assertEqual(json.loads(output.read_text())["papers"], hits)
+            summary = json.loads(stdout.getvalue())
+            self.assertEqual(summary["retrieved_before_triage"], 4)
+            self.assertEqual(len(summary["papers"]), 1)
+
+    def test_exhausted_empty_bands_are_successful(self) -> None:
+        argv = [
+            "query",
+            "--group",
+            "anchor=alpha",
+            "--year-bands",
+            "pre_2010,2024_plus",
+            "--execution-mode",
+            "api",
+            "--raw",
+        ]
+        with (
+            patch.object(sys, "argv", argv),
+            patch.object(query_literature, "load_api_key", return_value="fixture"),
+            patch.object(
+                query_literature,
+                "post_json",
+                return_value={"papers": [], "next_cursor": None},
+            ),
+            contextlib.redirect_stdout(io.StringIO()) as stdout,
+        ):
+            query_literature.main()
+        response = json.loads(stdout.getvalue())
+        self.assertEqual(response["papers"], [])
+        self.assertEqual(response["year_band_errors"], [])
+        self.assertEqual(len(response["year_band_results"]), 2)
+
+    def test_limit_is_global_across_year_bands(self) -> None:
+        argv = [
+            "query",
+            "--group",
+            "anchor=alpha",
+            "--year-bands",
+            "pre_2010,2024_plus",
+            "--max-results",
+            "2",
+            "--execution-mode",
+            "api",
+            "--raw",
+        ]
+
+        def search(
+            base: str, endpoint: str, key: str, payload: dict, timeout: int
+        ) -> dict:
+            band = payload["year_band"]
+            return {
+                "papers": [{"pmc_id": band + str(i)} for i in range(2)],
+                "next_cursor": None,
+            }
+
+        with (
+            patch.object(sys, "argv", argv),
+            patch.object(query_literature, "load_api_key", return_value="fixture"),
+            patch.object(query_literature, "post_json", side_effect=search),
+            contextlib.redirect_stdout(io.StringIO()) as stdout,
+        ):
+            query_literature.main()
+        response = json.loads(stdout.getvalue())
+        self.assertEqual(
+            [hit["pmc_id"] for hit in response["papers"]], ["pre_20100", "pre_20101"]
+        )
+        self.assertTrue(response["result_limit_applied"])
+
     def test_api_key_is_environment_only(self) -> None:
         help_result = subprocess.run(
             [sys.executable, str(MODULE_PATH), "--help"],
@@ -83,26 +277,26 @@ class PolarsDovmedLocalTests(unittest.TestCase):
         self.assertEqual(help_result.returncode, 0, help_result.stderr)
         self.assertNotIn("--api-key", help_result.stdout)
 
-    def test_a_request_without_a_key_sends_no_key_header(self) -> None:
-        """The hosted API answers anonymously, so the header is sent only with a key."""
-        anonymous = query_literature.make_request(
-            "https://api.example.org", "/api/usage", None
-        )
-        self.assertNotIn("x-api-key", {name.lower() for name in anonymous.headers})
+    def test_hosted_request_requires_key(self) -> None:
+        with self.assertRaisesRegex(SystemExit, "POLARS_DOVMED_API_KEY"):
+            query_literature.make_request("https://api.example.org", "/api/usage", None)
         keyed = query_literature.make_request(
             "https://api.example.org", "/api/usage", "secret"
         )
         self.assertEqual(keyed.get_header("X-api-key"), "secret")
 
-    def test_the_api_key_is_optional(self) -> None:
-        with patch.dict(query_literature.os.environ, {}, clear=True):
-            self.assertIsNone(query_literature.load_api_key())
+    def test_the_api_key_is_required(self) -> None:
+        with (
+            patch.dict(query_literature.os.environ, {}, clear=True),
+            self.assertRaisesRegex(SystemExit, "POLARS_DOVMED_API_KEY"),
+        ):
+            query_literature.load_api_key()
         with patch.dict(
             query_literature.os.environ, {"POLARS_DOVMED_API_KEY": "secret"}, clear=True
         ):
             self.assertEqual(query_literature.load_api_key(), "secret")
 
-    def test_auto_mode_without_a_key_or_parquet_uses_the_hosted_api(self) -> None:
+    def test_auto_mode_selects_configured_parquet_without_a_key(self) -> None:
         with tempfile.TemporaryDirectory() as tmp_name:
             args = _args(
                 Path(tmp_name), execution_mode="auto", local_parquet_pattern=None
@@ -179,11 +373,10 @@ class PolarsDovmedLocalTests(unittest.TestCase):
             (output_dir / "processed.parquet").write_bytes(b"fixture parquet sentinel")
 
             class Frame:
-                def head(self, _limit): return self
                 def to_dicts(self):
                     return [{"pmc_id": "PMC2", "doi": "10.1/processed", "title": "Processed paper", "journal": "Fixture", "publication_date": "2024-03-04", "source": "pmc", "total_matches": 2}]
 
-            fake_polars = SimpleNamespace(read_parquet=lambda _path: Frame())
+            fake_polars = SimpleNamespace(read_parquet=lambda _path, *, n_rows: Frame())
             with patch.dict(sys.modules, {"polars": fake_polars}), patch.object(query_literature, "resolve_pixi_executable", return_value="/usr/bin/pixi"), patch.object(query_literature.subprocess, "run") as run:
                 run.return_value = SimpleNamespace(returncode=0, stdout="", stderr="")
                 response = query_literature.execute_local_scan(args)
@@ -421,7 +614,7 @@ class PolarsDovmedLocalTests(unittest.TestCase):
         )
 
     def test_requests_over_twenty_need_no_pacing_state(self) -> None:
-        """Anonymous and keyed calls proceed without sleeps or cache writes."""
+        """Keyed calls proceed without sleeps or cache writes."""
         with (
             patch.object(
                 query_literature.Path,
@@ -435,14 +628,13 @@ class PolarsDovmedLocalTests(unittest.TestCase):
                 side_effect=[io.BytesIO(b"{}") for _ in range(50)],
             ) as urlopen,
         ):
-            for api_key in (None, "secret"):
-                for _ in range(25):
-                    self.assertEqual(
-                        query_literature.request_json(
-                            "https://api.example.org", "/api/usage", api_key, timeout=5
-                        ),
-                        {},
-                    )
+            for _ in range(50):
+                self.assertEqual(
+                    query_literature.request_json(
+                        "https://api.example.org", "/api/usage", "secret", timeout=5
+                    ),
+                    {},
+                )
         self.assertEqual(urlopen.call_count, 50)
         sleep.assert_not_called()
 
@@ -548,7 +740,7 @@ class PolarsDovmedLocalTests(unittest.TestCase):
         urlopen.assert_called_once()
         sleep.assert_not_called()
 
-    def test_anonymous_job_retries_and_polls_need_no_pacing_state(self) -> None:
+    def test_keyed_job_retries_and_polls_need_no_pacing_state(self) -> None:
         """Keep capacity backoff and job polling without a quota cache."""
         error = query_literature.urllib.error.HTTPError(
             "https://api.example.org/api/jobs", 503, "busy", {}, None
@@ -574,7 +766,7 @@ class PolarsDovmedLocalTests(unittest.TestCase):
             payload = query_literature.run_async_job(
                 "https://api.example.org",
                 "/api/search_literature",
-                None,
+                "secret",
                 {"query": "mirusvirus"},
                 poll_timeout=75,
                 poll_interval=1,
