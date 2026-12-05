@@ -4,7 +4,7 @@
 
 ## Hosted API
 
-Set `POLARS_DOVMED_API_KEY` in the environment or the config file. Searches retrieve every page by default. Use `--max-results N` for a bounded sample across all selected bands. Save the full hit list with `--save-response`; the compact details ranking can cover fewer hits. Two year-band workers share server capacity. Job polling intervals, HTTP 503 backoff and Crossref pacing still apply.
+Set `POLARS_DOVMED_API_KEY` in the environment or the config file. Searches retrieve every page by default. Use `--max-results N` for a bounded sample across all selected bands. Save the raw search response with `--save-response`. The compact summary includes all matching hits and puts refined or reranked papers first. `--details-rerank-limit` sets how many candidates receive detailed scoring. Two year-band workers share server capacity. Job polling intervals, HTTP 503 backoff and Crossref pacing still apply.
 
 ```bash
 SKILL_DIR=~/.agents/skills/polars-dovmed

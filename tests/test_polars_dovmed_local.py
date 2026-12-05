@@ -202,7 +202,53 @@ class PolarsDovmedLocalTests(unittest.TestCase):
             self.assertEqual(json.loads(output.read_text())["papers"], hits)
             summary = json.loads(stdout.getvalue())
             self.assertEqual(summary["retrieved_before_triage"], 4)
-            self.assertEqual(len(summary["papers"]), 1)
+            self.assertEqual(
+                [paper["pmc_id"] for paper in summary["papers"]], ["0", "1", "2", "3"]
+            )
+            self.assertIsNotNone(summary["papers"][0]["triage_score"])
+            self.assertEqual(summary["returned"], 4)
+
+    def test_refinement_retains_discovery_hits_with_year_and_total_limit(self) -> None:
+        args = [
+            "query",
+            "--group",
+            "anchor=alpha",
+            "--execution-mode",
+            "api",
+            "--auto-advanced-refinement",
+            "--skip-details-rerank",
+        ]
+        original = [
+            {"pmc_id": key, "year": year}
+            for key, year in [("1", 2023), ("2", 2024), ("3", 2024)]
+        ]
+        refined = [{"pmc_id": "4", "year": 2024}, {"pmc_id": "2"}]
+        for flags, expected, excluded in [
+            (["--all", "--year", "2024"], ["4", "2", "3"], 1),
+            (["--max-results", "2"], ["4", "2"], 0),
+        ]:
+            with (
+                patch.object(sys, "argv", [*args, *flags]),
+                patch.object(query_literature, "load_api_key", return_value="fixture"),
+                patch.object(
+                    query_literature,
+                    "run_async_job",
+                    side_effect=[
+                        {
+                            "papers": original,
+                            "next_cursor": None,
+                            "strategy_used": "discovery_fallback",
+                        },
+                        {"papers": refined, "next_cursor": None},
+                    ],
+                ),
+                contextlib.redirect_stdout(io.StringIO()) as stdout,
+            ):
+                query_literature.main()
+            summary = json.loads(stdout.getvalue())
+            self.assertEqual([hit["pmc_id"] for hit in summary["papers"]], expected)
+            self.assertEqual(summary["returned"], len(expected))
+            self.assertEqual(summary["excluded_nonmatching_year"], excluded)
 
     def test_exhausted_empty_bands_are_successful(self) -> None:
         argv = [

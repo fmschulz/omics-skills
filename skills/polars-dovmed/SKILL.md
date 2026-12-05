@@ -75,7 +75,7 @@ A literature question turned into an inspected `query.json`, a valid hosted key 
 
 ## Output
 
-The `papers` array in `--save-response FILE` contains the retrieved search hits. The stdout summary can show only the candidates selected for details reranking. Use `--raw` for the full response on stdout. The run directory also contains a paper list with titles, identifiers, corpus, relevance notes and timing. Warn about timeouts, HTTP 502, `Database not found`, missing metadata and fallback use.
+The `papers` array in `--save-response FILE` contains the retrieved search hits. The compact stdout summary lists refined and reranked papers first, then the remaining retrieved papers. Each paper appears once. A requested year filter or total limit applies to the list. Use `--raw` for the full response on stdout. The run directory also contains a paper list with titles, identifiers, corpus, relevance notes and timing. Warn about timeouts, HTTP 502, `Database not found`, missing metadata and fallback use.
 
 ## Quality Gates
 

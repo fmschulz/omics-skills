@@ -281,7 +281,7 @@ def parse_args():
         "--details-rerank-limit",
         type=int,
         default=8,
-        help="How many discovery candidates to fetch with get_paper_details for second-pass reranking",
+        help="Candidates to rerank first. Remaining hits follow in the summary.",
     )
     parser.add_argument(
         "--skip-details-rerank",
@@ -1282,6 +1282,26 @@ def execute_parallel_year_band_requests(
     return merged
 
 
+def ranked_summary_papers(result: dict) -> list[dict]:
+    """Keep each paper in its highest-ranked position, filling missing metadata."""
+    ranked = {}
+    for group in (
+        (result.get("advanced_refinement") or {}).get("papers"),
+        result.get("triaged_papers"),
+        result.get("papers"),
+    ):
+        for paper in group or ():
+            identity = paper_identity(paper)
+            if identity not in ranked:
+                ranked[identity] = paper.copy()
+                continue
+            preferred = ranked[identity]
+            for field, value in paper.items():
+                if preferred.get(field) is None or preferred[field] == "":
+                    preferred[field] = value
+    return list(ranked.values())
+
+
 def summarize_papers(papers, target_year):
     kept = []
     missing_year = 0
@@ -1949,13 +1969,11 @@ def main():
     if args.raw:
         print(json.dumps(result, indent=2))
         return
-    papers = (
-        (result.get("advanced_refinement") or {}).get("papers")
-        or result.get("triaged_papers")
-        or result.get("papers")
-        or []
-    )
+    papers = ranked_summary_papers(result)
     compact, missing_year, filtered_year = summarize_papers(papers, args.year)
+    summary_limited = args.max_results is not None and len(compact) > args.max_results
+    if summary_limited:
+        compact = compact[: args.max_results]
     crossref_metadata = {"enabled": False}
     if args.crossref_metadata:
         compact, crossref_metadata = enrich_compact_with_crossref(
@@ -1976,12 +1994,16 @@ def main():
         "discovery_query": result.get("discovery_query"),
         "reported_total": result.get("total_found"),
         "retrieved_before_triage": len(result.get("papers") or []),
-        "result_limit_applied": result.get("result_limit_applied"),
-        "returned": len(papers),
+        "result_limit_applied": bool(
+            result.get("result_limit_applied")
+            or (result.get("advanced_refinement") or {}).get("result_limit_applied")
+            or summary_limited
+        ),
+        "returned": len(compact),
         "paper_source": (
-            "advanced_refinement"
+            "advanced_refinement_and_discovery"
             if (result.get("advanced_refinement") or {}).get("papers")
-            else "details_triage"
+            else "details_triage_and_discovery"
             if result.get("triaged_papers")
             else "discovery"
         ),
