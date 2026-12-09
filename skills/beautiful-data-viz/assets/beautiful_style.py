@@ -102,6 +102,9 @@ PALETTES: dict[str, list[str]] = {
 GREY_SERIES = ["#333333", "#7a7a7a", "#a8a8a8", "#555555"]
 GREY_SERIES_DARK = ["#dddddd", "#999999", "#6e6e6e", "#bbbbbb"]
 LINE_STYLES = ["-", "--", ":", "-."]
+MARKERS = ["o", "s", "^", "D", "v", "P", "X"]
+BAR_HATCHES = ["///", "...", "xxx", "\\\\", "+++", ""]
+SPARSE_MARKER_THRESHOLD = 15
 
 # seaborn has no "slides" context; "talk" is its presentation size.
 SEABORN_CONTEXTS = {"paper": "paper", "notebook": "notebook", "slides": "talk"}
@@ -196,6 +199,7 @@ def set_beautiful_style(
         "lines.linewidth": 1.6,
         "lines.markersize": 4,
         # Axes / spines
+        "axes.axisbelow": True,
         "axes.edgecolor": grid,
         "axes.linewidth": 0.6,
         "axes.spines.top": False,
@@ -204,6 +208,10 @@ def set_beautiful_style(
         "grid.color": grid,
         "grid.linewidth": 0.5,
         "grid.alpha": 0.12,
+        # Editable vector exports and crisp bar hatching
+        "pdf.fonttype": 42,
+        "svg.fonttype": "none",
+        "hatch.linewidth": 0.8,
         # Ticks
         "xtick.direction": "in",
         "ytick.direction": "in",

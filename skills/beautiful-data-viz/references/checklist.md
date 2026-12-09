@@ -4,30 +4,33 @@ Run this pass before calling a chart, figure, or dashboard view done.
 
 ## 1) Integrity (never tell a lie)
 
+- Data are real and decoupled from code: plotted values, error bars, and intervals match the structured input file (CSV, TSV, or JSON); no invented points, silent smoothing, or screenshot tracing.
 - Chart choice matches the data structure; a sentence or table is used when it communicates better than a plot.
 - Encodings match semantics (ordered data -> ordered axis; categories -> discrete encodings).
-- Axes scales are appropriate (avoid deceptive truncation unless explicitly justified and clearly labeled).
-- Uncertainty is represented when it matters (CI bands, error bars, quantiles).
+- Axes scales are appropriate; linear value bars start at zero unless a truncated axis is explicitly justified and clearly labeled.
+- Uncertainty is represented when it matters (CI bands, error bars, quantiles), and shaded bands state what they represent (95% CI, ±1 SD, ±1 SE, IQR) in the legend or caption.
 - Aggregations are explicit (mean vs median; rolling window; binning).
 - Comparison context is present when the claim depends on it (baseline, target, prior period, cohort, reference line, or companion series).
 
 ## 2) Typography and readability (works at the size it will be seen)
 
 - Uses **IBM Plex Sans** (with clean sans-serif fallback if uninstalled on the host), never default matplotlib DejaVu Sans or stock look.
-- **No small or micro text:** axis labels, ticks, direct labels, and legends are comfortably readable at the final embed/print width (>= 9 pt in print/paper, >= 11 pt in notebooks, >= 13 pt on slides). Never shrink text to fit crowded boxes—expand the panel or simplify labels instead.
-- Labels include **units** and consistent numeric formatting (%, thousands separators).
+- **No small or micro text:** the figure is authored at its final print/embed width (or fonts are scaled proportionally for downscaling) so axis labels, ticks, direct labels, and legends stay readable (>= 9 pt in print/paper, >= 11 pt in notebooks, >= 13 pt on slides). Never shrink text to fit crowded boxes; expand the panel or simplify labels instead.
+- Labels include **units** and consistent numeric formatting (%, thousands separators); log and `log2` axes use clean powers of 10 or explicit readable ticks without collisions.
 - Long category names are wrapped, abbreviated, or switched to a horizontal layout (`barh` / dot plot).
 
 ## 3) Visual hierarchy and no in-figure titles
 
-- **No plot titles, suptitles, or subplot titles inside the figure.** Titles and captions belong in the figure legend below the figure. Use only concise bold panel letters (`A`, `B`, `C`) for multi-panel layouts.
+- **No plot titles, suptitles, or subplot titles inside the figure.** Titles and captions belong in the figure legend below the figure. Use only concise bold panel letters (`A`, `B`, `C`) for multi-panel layouts. If an in-figure title is explicitly requested (such as a standalone slide), keep it to one factual line with zero AI-style subtitles, kickers, or takeaway taglines.
 - One primary element (data marks) gets the highest contrast; secondary elements (spines, subtle guides, annotations) stay quieter.
-- Prefer direct labels over legends; keep a legend only when direct labels would collide.
+- Prefer direct labels over legends; keep a legend only when direct labels would collide, and confirm it covers zero data points, curves, bars, error bars, or CI bands (otherwise add y-axis headroom or place it compactly above the axes).
 
 ## 4) Data-ink and chart form
 
 - Remove top and right spines, chart borders, shadows, gradient fills, and non-data decoration.
-- Gridlines are absent by default; if precision reading matters, use faint horizontal gridlines only.
+- Gridlines are absent by default; if precision reading matters, use faint horizontal gridlines only and keep them behind the data (`axes.axisbelow = True`).
+- Sparse line series (`<= 15` points) pair line styles with distinct haloed markers; dense series (`> 15` points) omit markers.
+- Confidence bands use translucent same-color fills (`alpha` 0.20 to 0.24, `linewidth=0`) drawn behind the central line; grouped bars pair fills with distinct hatches, crisp dark edges, and capped error bars.
 - Avoid pie charts, 3D effects, decorative gauges, and dual y-axes. Use horizontal bars, flat 2D marks, text plus sparklines, or small multiples.
 - Replace overloaded multi-series plots with small multiples sharing scales across panels.
 - Use slopegraphs for before/after comparisons and sparklines for compact trend context.
@@ -53,3 +56,8 @@ Run this pass before calling a chart, figure, or dashboard view done.
 - Animation explains state change only; respect reduced-motion settings on the web.
 - Dark-mode figures use an intentional palette (for example `vivid_dark` or `#FFAF00` accent on `#151515`); never blindly invert light-mode colors.
 - Figures in one paper, deck, or dashboard share palette, typography, and line widths.
+
+## 8) Export and visual inspection
+
+- Static figures save both editable vector output (`.svg` with `svg.fonttype = "none"` and/or `.pdf` with `pdf.fonttype = 42`) and a `300 dpi` `.png` preview, and regenerate cleanly from the separated data file and script.
+- Open and visually inspect the rendered PNG at target size (plus a greyscale copy) before delivering; when delivering editable SVG, verify the rendered SVG in the target viewer or confirm IBM Plex Sans is installed there so font fallback does not clip or shift labels. Never treat uninspected plotting code as done.

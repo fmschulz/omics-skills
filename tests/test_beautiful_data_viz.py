@@ -1,6 +1,7 @@
 import json
 import os
 import subprocess
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).parents[1]
@@ -42,6 +43,13 @@ def test_default_series_colors_are_neutral_greys(tmp_path: Path) -> None:
     for color in colors:
         red, green, blue = (color[i : i + 2] for i in (1, 3, 5))
         assert red == green == blue, f"default series color {color} is not grey"
+    svg_root = ET.fromstring(target.with_suffix(".svg").read_text(encoding="utf-8"))
+    svg_texts = [
+        "".join(node.itertext()).strip()
+        for node in svg_root.iter()
+        if node.tag.endswith("}text") or node.tag == "text"
+    ]
+    assert "Growth (g/L)" in svg_texts, svg_texts
 
 
 STYLE = SKILL / "assets" / "beautiful_style.py"
@@ -115,7 +123,7 @@ themed = {}
 for medium in ("paper", "notebook", "slides"):
     style.set_beautiful_style(medium=medium)
     sizes[medium] = mpl.rcParams["font.size"]
-    themed[medium] = mpl.rcParams["axes.axisbelow"]
+    themed[medium] = mpl.rcParams["patch.force_edgecolor"]
 print(json.dumps({"sizes": sizes, "themed": themed}))
 """
 
@@ -132,7 +140,8 @@ def test_font_size_per_medium_is_the_same_with_and_without_seaborn() -> None:
     assert with_seaborn["sizes"] == without_seaborn["sizes"]
     sizes = with_seaborn["sizes"]
     assert sizes["paper"] < sizes["notebook"] < sizes["slides"]
-    # seaborn's white theme sets axes.axisbelow, so this shows it ran for every medium.
+    # seaborn's white theme enables patch.force_edgecolor; default rcParams is False.
+    assert set(without_seaborn["themed"].values()) == {False}
     assert set(with_seaborn["themed"].values()) == {True}
 
 
@@ -270,3 +279,23 @@ print(json.dumps({"resolved": resolved}))
     assert result.returncode == 0, result.stdout + result.stderr
     resolved = json.loads(result.stdout)["resolved"]
     assert "IBMPlexSans" in resolved, resolved
+
+
+def test_vector_export_defaults() -> None:
+    result = run_python(
+        """
+import matplotlib as mpl
+style.set_beautiful_style(medium="paper")
+print(json.dumps({
+    "pdf_fonttype": mpl.rcParams["pdf.fonttype"],
+    "svg_fonttype": mpl.rcParams["svg.fonttype"],
+    "axisbelow": mpl.rcParams["axes.axisbelow"],
+}))
+""",
+        "matplotlib",
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    outcome = json.loads(result.stdout)
+    assert outcome["pdf_fonttype"] == 42
+    assert outcome["svg_fonttype"] == "none"
+    assert outcome["axisbelow"] is True
