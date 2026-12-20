@@ -1,0 +1,14 @@
+unit,visit,replicate,value_g_l
+A,before,1,0.9
+A,before,2,1.1
+A,after,1,1.8
+B,before,1,1.0
+B,after,1,1.6
+C,before,1,1.8
+C,after,1,1.4
+D,before,1,2.2
+D,after,1,2.6
+E,before,1,0.5
+E,after,1,
+F,before,1,
+F,after,1,0

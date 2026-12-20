@@ -17,16 +17,22 @@ Goal:
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import matplotlib as mpl
 from cycler import cycler
 from matplotlib import font_manager
 from matplotlib.axes import Axes
+from matplotlib.backend_bases import RendererBase
 from matplotlib.figure import Figure
+from matplotlib.text import Annotation, Text
 
+if TYPE_CHECKING:
+    from matplotlib.typing import RcKeyType
 
 SCREEN_DPI = 150  # figure.dpi: figures shown in a notebook or window
 EXPORT_DPI = 300  # savefig.dpi: figures written to PNG, PDF or SVG
@@ -113,7 +119,8 @@ SEABORN_CONTEXTS = {"paper": "paper", "notebook": "notebook", "slides": "talk"}
 def _maybe_set_retina() -> None:
     """Make notebook output crisper if running inside IPython."""
     try:
-        from IPython import get_ipython  # type: ignore
+        from IPython import get_ipython  # noqa: PLC0415  # Optional notebook backend.
+
         ip = get_ipython()
         if ip is not None:
             ip.run_line_magic("config", "InlineBackend.figure_format = 'retina'")
@@ -167,11 +174,12 @@ def set_beautiful_style(
     greys = GREY_SERIES_DARK if is_dark else GREY_SERIES
     accent = TUFTE_COLORS["highlight_dark"] if is_dark else TUFTE_COLORS["highlight"]
 
-    rc = {
+    rc: dict[RcKeyType, object] = {
         # Figure / save / tight whitespace
         "figure.dpi": dpi,
         "savefig.dpi": EXPORT_DPI,
-        "savefig.bbox": "tight",
+        # A tight crop changes the page size and therefore placed type sizes.
+        "savefig.bbox": None if medium == "paper" else "tight",
         "savefig.pad_inches": 0.02,
         "figure.facecolor": face,
         "axes.facecolor": face,
@@ -229,7 +237,7 @@ def set_beautiful_style(
 
     # If seaborn is available, use it for coherent themes/palettes.
     try:
-        import seaborn as sns  # type: ignore
+        import seaborn as sns  # noqa: PLC0415  # Optional plotting backend.
     except ImportError:
         sns = None
     if sns is not None:
@@ -269,6 +277,76 @@ def apply_range_frame(ax: Axes, x_data: Sequence[float], y_data: Sequence[float]
     return ax
 
 
+class _EndLabel(Annotation):
+    """Lay out a column of end labels again when the renderer or axes change."""
+
+    offset: tuple[float, float]
+    original: str
+
+    def fit_name(self, renderer: RendererBase, width: float) -> float:
+        """Wrap plain names within a share of the canvas using the active font."""
+        if "\n" not in self.original and "$" not in self.original:
+            lines: list[str] = []
+            line = ""
+            for word in self.original.split(" "):
+                trial = f"{line} {word}" if line else word
+                length, _, _ = renderer.get_text_width_height_descent(
+                    trial, self.get_fontproperties(), ismath=False
+                )
+                if length > width and line:
+                    lines.append(line)
+                    line = word
+                else:
+                    line = trial
+            self.set_text("\n".join([*lines, line]))
+        # Annotation bounds include the leader. Only measure the text here.
+        return Text.get_window_extent(self, renderer).height
+
+    def update_positions(self, renderer: RendererBase) -> None:
+        """Keep leaders anchored to data in linear, log and inverted axes."""
+        ax = self.axes
+        if ax is None:
+            return
+        points = ax.figure.dpi / 72
+        labels = [
+            item
+            for item in ax.texts
+            if isinstance(item, _EndLabel) and item.get_visible()
+        ]
+        anchors = {item: ax.transData.transform(item.xy) for item in labels}
+        labels.sort(key=lambda item: (anchors[item][1], item.get_text()))
+        heights = {
+            item: max(
+                item.fit_name(renderer, ax.figure.bbox.width * 0.38),
+                float(item.get_fontsize()) * points * 1.25,
+            )
+            + 2 * points
+            for item in labels
+        }
+        remaining = sum(heights.values())
+        if remaining > ax.bbox.height:
+            raise ValueError("End labels need a taller panel or an external key.")
+        # Reserve room for later labels, even at the top edge.
+        floor = ax.bbox.y0
+        for item in labels:
+            x, y = anchors[item]
+            half = heights[item] / 2
+            ceiling = ax.bbox.y1 - remaining + half
+            center = min(max(y + item.offset[1] * points, floor + half), ceiling)
+            if item is self:
+                dx = (ax.bbox.x1 - x) / points + self.offset[0]
+                dy = (center - y) / points
+                self.set_position((dx, dy))
+                if self.arrow_patch is not None:
+                    self.arrow_patch.set_visible(
+                        abs(dy) > 0.5 or dx > self.offset[0] + 6
+                    )
+                break
+            floor = center + half
+            remaining -= heights[item]
+        super().update_positions(renderer)
+
+
 def direct_label(
     ax: Axes,
     x_data: Sequence[float],
@@ -276,23 +354,46 @@ def direct_label(
     label: str,
     *,
     color: str | None = None,
-    offset: tuple[float, float] = (6, 0),
+    offset: tuple[float, float] = (11, 0),
 ) -> Axes:
-    """Label a series at its final point instead of using a legend."""
-    x_values = list(x_data)
-    y_values = list(y_data)
-    if not x_values or not y_values:
+    """Label the last observed point, separating close labels in display space."""
+    if len(x_data) != len(y_data):
+        raise ValueError("A series must have one x coordinate per y value.")
+    for x, y in reversed(list(zip(x_data, y_data, strict=True))):
+        if x is None or y is None:
+            continue
+        anchor = float(ax.convert_xunits(x)), float(ax.convert_yunits(y))
+        if all(map(math.isfinite, anchor)):
+            break
+    else:
         return ax
-    color = color or str(mpl.rcParams["text.color"])
-    ax.annotate(
+    ink = color or str(mpl.rcParams["text.color"])
+    pattern = next(
+        (line.get_linestyle() for line in ax.lines if line.get_label() == str(label)),
+        "-",
+    )
+    annotation = _EndLabel(
         label,
-        xy=(x_values[-1], y_values[-1]),
+        xy=anchor,
         xytext=offset,
         textcoords="offset points",
-        color=color,
-        fontsize=mpl.rcParams.get("axes.labelsize", 10),
+        color=ink,
+        fontsize=mpl.rcParams["axes.labelsize"],
         va="center",
+        clip_on=False,
+        arrowprops={
+            "arrowstyle": "-",
+            "color": ink,
+            "linewidth": 0.8,
+            "linestyle": "-" if pattern == "None" else pattern,
+            "relpos": (0, 0.5),
+            "shrinkA": 1,
+            "shrinkB": 2,
+        },
     )
+    annotation.original = str(label)
+    annotation.offset = offset
+    ax.add_artist(annotation)
     return ax
 
 

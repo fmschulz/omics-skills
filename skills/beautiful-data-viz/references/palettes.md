@@ -66,7 +66,7 @@ Pick one of the owner's curated palettes (all exported as `PALETTES` in [../asse
 - `#FFD700` — gold (50% lightness; *best on dark backgrounds—avoid thin yellow lines or text on white*)
 
 ### Colorblind fallback (`PALETTES["okabe_ito"]`)
-When a venue explicitly requires Okabe-Ito ([Color Universal Design](https://jfly.uni-koeln.de/color/)):
+Use Okabe-Ito when a venue requires it or when a chosen palette fails a color-vision check ([Color Universal Design](https://jfly.uni-koeln.de/color/)). Repeat the [proof checks](checklist.md#8-export-and-visual-inspection) after a change.
 `["#E69F00", "#56B4E9", "#009E73", "#0072B2", "#D55E00", "#CC79A7", "#F0E442", "#000000"]`.
 
 Hue alone separates categories poorly in greyscale; always combine curated colors with distinct marker shapes, line styles, or direct labels.
